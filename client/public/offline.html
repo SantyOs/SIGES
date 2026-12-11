@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10213c">
+    <title>SIGES · Sin conexión</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #f1f5fb; color: #10213c; font: 1rem/1.55 system-ui, sans-serif;
+        min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; }
+      main { width: min(100%, 27rem); padding: 2rem; background: white; border: 1px solid #d8e3f2;
+        border-radius: 1.4rem; box-shadow: 0 12px 40px #10213c14; }
+      h1 { line-height: 1.2; } img { display: block; border-radius: .7rem; }
+      button { min-height: 44px; border: 0; border-radius: .6rem; background: #17479e; color: white;
+        font: 600 1rem system-ui; padding: .7rem 1rem; cursor: pointer; }
+      :focus-visible { outline: 3px solid #2263d2; outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icon-192.png" width="44" height="44" alt="SIGES">
+      <h1>Sin conexión</h1>
+      <p>Vuelve a conectarte para continuar en SIGES.</p>
+      <button type="button" id="retry">Reintentar</button>
+    </main>
+    <script>
+      const retry = () => location.reload();
+      document.querySelector('#retry').addEventListener('click', retry);
+      window.addEventListener('online', retry, { once: true });
+    </script>
+  </body>
+</html>

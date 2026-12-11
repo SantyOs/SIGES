@@ -1,0 +1,112 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { once } = require('node:events');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const bcrypt = require('bcrypt');
+const { validateRequest, validateFilters, simulateAnalysis } = require('../lib/domain');
+const { openDb, migrate, requests } = require('../lib/db');
+const { seed } = require('../lib/seed');
+const { notify } = require('../lib/notification');
+const { start } = require('../app');
+const { simulator } = require('../notifications');
+
+const sample = { titulo: 'Revisar portal', descripcion: 'Solicitud ficticia', area: 'Tecnología', prioridad: 'Alta', estado: 'Pendiente' };
+const demo = { demoEmail: 'demo-test@siges.test', demoPassword: 'Only-for-tests-2026' };
+
+test('valida campos obligatorios, tamaño, catálogo y filtros', () => {
+  assert.deepEqual(validateRequest({ ...sample, titulo: '  Revisar portal   ' }), sample);
+  assert.deepEqual(validateRequest({ estado: 'Resuelta' }, true), { estado: 'Resuelta' });
+  assert.throws(() => validateRequest({ ...sample, titulo: 'a'.repeat(121), descripcion: ' ', area: 'Otra' }),
+    { status: 400, fields: { titulo: 'Escribe entre 1 y 120 caracteres.', descripcion: 'Escribe entre 1 y 4000 caracteres.', area: 'Selecciona una opción válida.' } });
+  assert.throws(() => validateFilters({ estado: ['Pendiente', 'Resuelta'] }), { status: 400 });
+  assert.equal(simulateAnalysis(sample).prioridad, 'Alta');
+});
+
+test('seed repetible, bcrypt, persistencia y reversión si falla el análisis', async (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'siges-unit-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const filename = path.join(directory, 'test.sqlite');
+  const db = openDb(filename);
+  try {
+    migrate(db); migrate(db);
+    await seed(db, demo); await seed(db, demo);
+    const user = db.prepare('SELECT * FROM users').get();
+    assert.equal(db.prepare('SELECT count(*) AS n FROM users').get().n, 1);
+    assert.match(user.password_hash, /^\$2[ab]\$12\$/);
+    assert.ok(await bcrypt.compare(demo.demoPassword, user.password_hash));
+    const broken = requests(db, () => ({ area: 'inválida' }));
+    assert.throws(() => broken.create(sample, user.id, 'SOL-ROLLBACK'));
+    assert.equal(broken.get('SOL-ROLLBACK'), null);
+    assert.equal(broken.list({}).solicitudes.length, 5);
+    requests(db).create(sample, user.id, 'SOL-PERSIST');
+  } finally { db.close(); }
+
+  const reopened = openDb(filename);
+  try {
+    const store = requests(reopened);
+    assert.equal(store.get('SOL-PERSIST').analisis.area, 'Tecnología');
+    store.update('SOL-PERSIST', { prioridad: 'Baja' });
+    assert.equal(store.get('SOL-PERSIST').analisis.prioridad, 'Alta');
+    assert.ok(store.remove('SOL-PERSIST'));
+    assert.equal(reopened.prepare('SELECT * FROM analisis WHERE solicitud_id = ?').get('SOL-PERSIST'), undefined);
+  } finally { reopened.close(); }
+});
+
+test('contrato del simulador, fallo, reintento y respuesta inválida', async () => {
+  const service = simulator().listen(0, '127.0.0.1');
+  await once(service, 'listening');
+  const address = 'http://127.0.0.1:' + service.address().port;
+  const request = { id: 'SOL-TEST', ...sample };
+  try {
+    const invalid = await fetch(address + '/notificaciones', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prioridad: 'Urgente' }),
+    });
+    assert.equal(invalid.status, 400);
+    assert.deepEqual(await invalid.json(), { error: 'datos_invalidos' });
+    assert.equal((await notify(request, address)).estado, 'recibida');
+  } finally { await new Promise((resolve) => service.close(resolve)); }
+  await assert.rejects(notify(request, address), { status: 502 });
+
+  const slow = (_url, { signal }) => new Promise((_resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+  });
+  const timer = setTimeout(() => {}, 1000);
+  try { await assert.rejects(notify(request, address, { fetchImpl: slow, timeoutMs: 50 }), { status: 504 }); }
+  finally { clearTimeout(timer); }
+  await assert.rejects(notify(request, address, {
+    fetchImpl: async () => Response.json({ id: 'NOT-123', estado: 'inventado' }, { status: 201 }),
+  }), { status: 502 });
+});
+
+test('Sails protege escrituras, conserva sesión y revoca al cerrar', async (t) => {
+  const origin = 'http://127.0.0.1:5173';
+  const app = await start({ databasePath: ':memory:', port: 17338, origins: [origin], secureCookie: false });
+  t.after(() => app.close());
+  await seed(app.db, demo);
+  const base = 'http://127.0.0.1:' + app.sails.hooks.http.server.address().port;
+  const get = (url, options) => fetch(base + '/api' + url, options);
+  const post = (url, body, headers = {}) => get(url, {
+    method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  });
+  assert.equal((await get('/solicitudes')).status, 401);
+  assert.equal((await post('/auth/login', { email: demo.demoEmail, password: demo.demoPassword }, { Origin: 'http://otro.test' })).status, 403);
+  assert.equal((await post('/auth/login', { email: demo.demoEmail, password: 'invalid' })).status, 401);
+  const login = await post('/auth/login', { email: demo.demoEmail, password: demo.demoPassword });
+  assert.equal(login.status, 200);
+  const cookieHeader = login.headers.get('set-cookie');
+  assert.match(cookieHeader, /HttpOnly/);
+  assert.match(cookieHeader, /SameSite=Lax/);
+  const Cookie = cookieHeader.split(';')[0];
+  const { csrfToken } = await login.json();
+  assert.equal((await get('/auth/session', { headers: { Cookie } })).status, 200);
+  assert.equal((await post('/solicitudes', sample, { Cookie })).status, 403);
+  const headers = { Cookie, 'X-CSRF-Token': csrfToken };
+  const created = await post('/solicitudes', sample, headers);
+  assert.equal(created.status, 201);
+  assert.equal((await created.json()).creador, demo.demoEmail);
+  assert.equal((await post('/auth/logout', {}, headers)).status, 204);
+  assert.equal((await get('/auth/session', { headers: { Cookie } })).status, 401);
+});

@@ -1,0 +1,187 @@
+import React, { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowRight, ClipboardList, FileText, LayoutList, LogOut, ShieldCheck, WifiOff } from 'lucide-react';
+import { api, message, updateToken } from './api';
+import { Detail, Editor, List } from './requests';
+import { Loading, Notice } from './ui';
+import './style.css';
+
+export function Brand({ light = false }) {
+  return <div className={'brand' + (light ? ' brand-light' : '')}>
+    <img src="/icon-192.png" alt="" width="40" height="40" />
+    <span>SIGES</span>
+  </div>;
+}
+
+function Login({ onLogin }) {
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState(null);
+  const [fields, setFields] = useState({});
+  const [showPassword, setShowPassword] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setWorking(true); setError(null); setFields({});
+    try {
+      const { data } = await api.post('/auth/login', Object.fromEntries(form));
+      updateToken(data.csrfToken);
+      await onLogin();
+    } catch (problem) {
+      setError(message(problem));
+      setFields(problem.response?.data?.fields || {});
+    } finally { setWorking(false); }
+  }
+
+  return <main className="login-layout">
+    <section className="login-branding" aria-labelledby="siges-name">
+      <Brand light />
+      <div className="login-brand-content">
+        <div className="login-emblem"><ClipboardList size={38} aria-hidden="true" /></div>
+        <h1 id="siges-name">Sistema Inteligente de Gestión de Solicitudes</h1>
+        <p>Solicitudes simples. Soluciones inteligentes.</p>
+      </div>
+    </section>
+    <section className="login-main" aria-labelledby="login-title">
+      <form onSubmit={submit} className="login-form">
+        <div className="login-icon"><ShieldCheck size={23} aria-hidden="true" /></div>
+        <h2 id="login-title">Iniciar sesión</h2>
+        <p className="muted">Accede al espacio de trabajo de SIGES.</p>
+        {error && <Notice>{error}</Notice>}
+        <div className="field">
+          <label htmlFor="email">Correo electrónico</label>
+          <input id="email" name="email" type="email" autoComplete="username" required
+            aria-invalid={Boolean(fields.email)} aria-describedby={fields.email ? 'email-error' : undefined} />
+          {fields.email && <span className="field-error" id="email-error">{fields.email}</span>}
+        </div>
+        <div className="field">
+          <label htmlFor="password">Contraseña</label>
+          <div className="password-wrap">
+            <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password"
+              aria-invalid={Boolean(fields.password)} aria-describedby={fields.password ? 'password-error' : undefined} required />
+            <button type="button" className="text-button" onClick={() => setShowPassword(!showPassword)}>
+              {showPassword ? 'Ocultar' : 'Mostrar'}
+            </button>
+          </div>
+          {fields.password && <span className="field-error" id="password-error">{fields.password}</span>}
+        </div>
+        <button className="button primary wide" disabled={working}>{working ? 'Ingresando…' : 'Ingresar'}<ArrowRight size={18} aria-hidden="true" /></button>
+      </form>
+    </section>
+  </main>;
+}
+
+function Workspace({ session, onLogout }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [logoutError, setLogoutError] = useState('');
+  const [loggingOut, setLoggingOut] = useState(false);
+  useEffect(() => {
+    document.getElementById('contenido')?.focus();
+  }, [location.pathname]);
+
+  async function logout() {
+    setLoggingOut(true); setLogoutError('');
+    try {
+      await api.post('/auth/logout');
+      onLogout();
+      navigate('/login', { replace: true });
+    } catch (error) { setLogoutError(message(error)); }
+    finally { setLoggingOut(false); }
+  }
+
+  return <div className="shell">
+    <a className="skip-link" href="#contenido">Saltar al contenido</a>
+    <aside className="sidebar">
+      <Link to="/solicitudes" className="home-link" aria-label="SIGES, inicio"><Brand light /></Link>
+      <nav aria-label="Menú principal">
+        <NavLink to="/solicitudes" className="nav-item"><LayoutList size={20} aria-hidden="true" /> Solicitudes</NavLink>
+      </nav>
+      <div className="side-foot">Gestión de solicitudes</div>
+    </aside>
+    <div className="workspace">
+      <header className="topbar">
+        <div className="top-context"><FileText size={17} aria-hidden="true" /> Espacio de trabajo</div>
+        <div className="top-account">
+          <span className="account"><span className="avatar" aria-hidden="true">{session.user.email[0].toUpperCase()}</span>
+            <span className="account-email">{session.user.email}</span></span>
+          <button type="button" className="button subtle" onClick={logout} disabled={loggingOut}>
+            <LogOut size={17} aria-hidden="true" /><span>Cerrar sesión</span>
+          </button>
+        </div>
+      </header>
+      <main id="contenido" tabIndex={-1} className="content">
+        {logoutError && <Notice>{logoutError}</Notice>}
+        <Routes>
+          <Route path="/solicitudes" element={<List catalogos={session.catalogos} />} />
+          <Route path="/solicitudes/nueva" element={<Editor key="new" catalogos={session.catalogos} />} />
+          <Route path="/solicitudes/:id" element={<Detail />} />
+          <Route path="/solicitudes/:id/editar" element={<Editor key="edit" catalogos={session.catalogos} edit />} />
+          <Route path="*" element={<Navigate to="/solicitudes" replace />} />
+        </Routes>
+      </main>
+    </div>
+  </div>;
+}
+
+function App() {
+  const [network, setNetwork] = useState(navigator.onLine);
+  const [session, setSession] = useState(undefined);
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  async function checkSession() {
+    setError('');
+    try {
+      const { data } = await api.get('/auth/session');
+      updateToken(data.csrfToken);
+      setSession(data);
+    } catch (problem) {
+      if (problem.response?.status === 401) {
+        updateToken(undefined);
+        setSession(null);
+      } else if (navigator.onLine) setError(message(problem));
+    }
+  }
+
+  useEffect(() => {
+    const offline = () => setNetwork(false);
+    const online = () => {
+      setSession(undefined);
+      setNetwork(true);
+      checkSession();
+    };
+    const expire = () => { updateToken(undefined); setSession(null); };
+    window.addEventListener('offline', offline);
+    window.addEventListener('online', online);
+    window.addEventListener('siges:session-expired', expire);
+    if (navigator.onLine) checkSession();
+    return () => {
+      window.removeEventListener('offline', offline);
+      window.removeEventListener('online', online);
+      window.removeEventListener('siges:session-expired', expire);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (network && session === null && location.pathname !== '/login') navigate('/login', { replace: true });
+    if (network && session && location.pathname === '/login') navigate('/solicitudes', { replace: true });
+  }, [network, session, location.pathname, navigate]);
+
+  if (!network) return <main className="standalone">
+    <div className="panel standalone-card"><WifiOff size={28} aria-hidden="true" />
+      <h1>Sin conexión</h1><p>Vuelve a conectarte para continuar en SIGES.</p>
+      <button className="button primary" onClick={() => window.location.reload()}>Reintentar</button>
+    </div>
+  </main>;
+  if (error) return <main className="standalone"><div className="panel standalone-card">
+    <Brand /><Notice>{error}</Notice><button className="button primary" onClick={checkSession}>Reintentar</button>
+  </div></main>;
+  if (session === undefined) return <main className="standalone"><Loading>Verificando sesión…</Loading></main>;
+  if (!session) return <Login onLogin={checkSession} />;
+  return <Workspace session={session} onLogout={() => { updateToken(undefined); setSession(null); }} />;
+}
+
+createRoot(document.getElementById('root')).render(<BrowserRouter><App /></BrowserRouter>);

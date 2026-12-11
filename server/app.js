@@ -43,7 +43,7 @@ function start(settings = config) {
               code: 'CUERPO_INVALIDO', message: 'El cuerpo de la petición no es válido.',
             });
           },
-          order: ['responseHeaders', 'cookieParser', 'bodyParser', 'parseFailures', 'poweredBy', 'router', 'www'],
+          order: ['responseHeaders', 'cookieParser', 'bodyParser', 'parseFailures', 'router', 'www'],
         },
       },
       log: { level: 'warn' },

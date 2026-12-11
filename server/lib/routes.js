@@ -126,9 +126,9 @@ function makeRoutes(db, config) {
       const record = requireRequest(req.params.id);
       res.status(201).json(await notify(record, config.notificationUrl));
     }, { write: true }),
-    'GET /api/*': route((req, res) => {
+    'GET /api/*': { skipAssets: false, fn: route((req, res) => {
       res.status(404).json({ code: 'RUTA_NO_EXISTE', message: 'No encontramos esta ruta.' });
-    }, { authenticated: false }),
+    }, { authenticated: false }) },
   };
 }
 
