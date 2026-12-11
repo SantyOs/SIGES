@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
+const { createServer } = require('node:http');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -82,7 +83,16 @@ test('contrato del simulador, fallo, reintento y respuesta inválida', async () 
 
 test('Sails protege escrituras, conserva sesión y revoca al cerrar', async (t) => {
   const origin = 'http://127.0.0.1:5173';
-  const app = await start({ databasePath: ':memory:', port: 17338, origins: [origin], secureCookie: false });
+  const slowService = createServer((_req, _res) => {}).listen(0, '127.0.0.1');
+  await once(slowService, 'listening');
+  t.after(() => new Promise((resolve) => {
+    slowService.close(resolve);
+    slowService.closeAllConnections();
+  }));
+  const app = await start({
+    databasePath: ':memory:', port: 17338, origins: [origin], secureCookie: false,
+    notificationUrl: 'http://127.0.0.1:' + slowService.address().port,
+  });
   t.after(() => app.close());
   await seed(app.db, demo);
   const base = 'http://127.0.0.1:' + app.sails.hooks.http.server.address().port;
@@ -106,7 +116,14 @@ test('Sails protege escrituras, conserva sesión y revoca al cerrar', async (t) 
   const headers = { Cookie, 'X-CSRF-Token': csrfToken };
   const created = await post('/solicitudes', sample, headers);
   assert.equal(created.status, 201);
-  assert.equal((await created.json()).creador, demo.demoEmail);
+  const record = await created.json();
+  assert.equal(record.creador, demo.demoEmail);
+  const started = performance.now();
+  const timedOut = await post('/solicitudes/' + record.id + '/notificaciones', {}, headers);
+  const elapsed = performance.now() - started;
+  assert.equal(timedOut.status, 504);
+  assert.ok(elapsed >= 4800 && elapsed < 5700, 'Límite de cinco segundos con tolerancia del entorno: ' + elapsed);
+  assert.equal((await get('/solicitudes/' + record.id, { headers: { Cookie } })).status, 200);
   assert.equal((await post('/auth/logout', {}, headers)).status, 204);
   assert.equal((await get('/auth/session', { headers: { Cookie } })).status, 401);
 });

@@ -36,7 +36,7 @@ try {
     if (!box) {
       box = document.createElement('aside');
       box.id = 'demo-caption';
-      box.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);' +
+      box.style.cssText = 'position:fixed;top:9px;left:50%;transform:translateX(-50%);' +
         'z-index:9999;max-width:85vw;padding:14px 24px;background:#10213c;color:white;' +
         'border:1px solid #6195e8;border-radius:10px;box-shadow:0 8px 28px #15274b55;' +
         'font:600 18px Segoe UI,system-ui,sans-serif;pointer-events:none;text-align:center';
@@ -77,7 +77,9 @@ try {
   await delay(3800);
   const send = page.getByRole('button', { name: 'Enviar notificación' });
   await send.click();
-  await expect(page.getByText('Notificación recibida.', { exact: false })).toBeVisible();
+  const received = page.getByText('Notificación recibida.', { exact: false });
+  await expect(received).toBeVisible();
+  await received.scrollIntoViewIfNeeded();
   await caption('Sails envió un POST al simulador local en el puerto 17411. El servicio respondió 201.');
   await delay(4300);
   await stopNotifications();
@@ -85,12 +87,15 @@ try {
   await caption('Ahora detenemos el proceso del simulador para comprobar el fallo.');
   await delay(2800);
   await send.click();
-  await expect(page.getByRole('alert')).toContainText('No pudimos enviar');
+  const failure = page.getByRole('alert');
+  await expect(failure).toContainText('No pudimos enviar');
+  await failure.scrollIntoViewIfNeeded();
   await caption('El servicio está detenido. SIGES advierte el fallo y conserva la solicitud.');
   await delay(4400);
   stopNotifications = await startNotifications(17411);
   await send.click();
-  await expect(page.getByText('Notificación recibida.', { exact: false })).toBeVisible();
+  await expect(received).toBeVisible();
+  await received.scrollIntoViewIfNeeded();
   await caption('Tras reiniciar el simulador, el reintento manual vuelve a funcionar.');
   await delay(3800);
   await page.getByRole('link', { name: 'Editar' }).click();
