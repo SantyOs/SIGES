@@ -28,5 +28,5 @@ La herramienta fue Codex. Estos extractos corresponden a interacciones del proye
 - Cierre aproximado: **11 de diciembre de 2026, 17:44 (America/Bogota)**. Tiempo de implementación local y verificación: aproximadamente **16 minutos**.
 - Funciones completas: acceso, solicitudes, análisis simulado, notificaciones, datos iniciales, SQLite y PWA.
 - El alcance de la primera versión es local, de un solo rol y con datos ficticios. El análisis se genera por reglas y la PWA muestra una pantalla sin conexión. Las pruebas móviles usan emulación en Chromium. La instalación en dispositivos físicos y la infraestructura en nube quedan pendientes de validación.
-- No se reutilizó código de otro repositorio ni una plantilla de terceros. Los iconos PNG se generan con el script incluido. Las bibliotecas están declaradas en los dos manifiestos y el archivo de bloqueo.
+- No se reutilizó código de otro repositorio ni una plantilla de terceros. El logo original generado para SIGES está en `client/branding/`. Para regenerar las variantes web y los iconos PNG, ejecuta `python client/scripts/icons.py` con Pillow instalado. Los assets ya están incluidos para la compilación normal. Las bibliotecas están declaradas en los dos manifiestos y el archivo de bloqueo.
 - MCP y otros retos avanzados quedan fuera de esta versión.

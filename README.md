@@ -1,5 +1,7 @@
 # SIGES
 
+<img src="client/public/brand/siges.png" width="240" alt="Logo de SIGES">
+
 **Sistema Inteligente de Gestión de Solicitudes**
 
 Solicitudes simples. Soluciones inteligentes.

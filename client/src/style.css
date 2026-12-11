@@ -20,9 +20,10 @@ h1 { font-size: clamp(1.85rem, 4vw, 2.55rem); line-height: 1.1; font-weight: 750
 h2 { font-size: 1.15rem; font-weight: 730; letter-spacing: -.018em; }
 h3 { font-size: .99rem; font-weight: 720; }
 .muted { color: var(--muted); }
-.brand { display: flex; align-items: center; gap: 11px; font-size: 1.45rem; font-weight: 780; letter-spacing: -.045em; }
-.brand-light { color: #fff; }
-.brand img { flex: none; border-radius: 10px; }
+.brand { display: block; width: 8rem; max-width: 100%; height: auto; }
+.login-branding .brand { width: clamp(8rem, 15vw, 11rem); }
+.offline-title { display: flex; gap: .5rem; align-items: center; }
+.offline-title svg { flex: none; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; border: 1px solid transparent;
   border-radius: .62rem; min-height: 44px; padding: .52rem .85rem; font-weight: 680; font-size: .92rem; text-decoration: none; }
 .button svg { flex: none; }
@@ -144,8 +145,6 @@ textarea { resize: vertical; }
 .login-branding::after { content: ""; position: absolute; pointer-events: none; z-index: -1; width: 570px; height: 570px; right: -240px; bottom: -280px;
   border: 1px solid #506f9d; border-radius: 50%; box-shadow: 0 0 0 65px #31517f77, 0 0 0 132px #24436e77; }
 .login-brand-content { margin: auto 0; padding: 2rem 0; max-width: 550px; }
-.login-emblem { display: grid; place-items: center; width: 72px; height: 72px; margin-bottom: 1.4rem;
-  border-radius: 1.15rem; background: #254779; color: #c6dbff; }
 .login-brand-content h1 { font-size: clamp(1.75rem, 4.9vw, 3.8rem); line-height: 1.07; }
 .login-brand-content p { color: #c6d7ed; font-size: clamp(1rem, 2vw, 1.2rem); margin-top: 1.15rem; }
 .login-main { display: grid; place-items: center; padding: 2rem clamp(1.1rem, 4vw, 3rem); }
@@ -169,7 +168,7 @@ textarea { resize: vertical; }
   .sidebar { position: static; min-height: auto; max-height: none; overflow: visible; display: grid;
     grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: .65rem 1rem; gap: .65rem; }
   .sidebar-account { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding-top: .65rem; }
-  .sidebar .brand img { width: 34px; height: 34px; }
+  .sidebar .brand { width: 6.5rem; }
   .home-link { align-self: center; margin-left: 0; }
   .nav-item { min-height: 40px; }
   .detail-grid { grid-template-columns: 1fr; }
@@ -177,7 +176,6 @@ textarea { resize: vertical; }
   .login-branding { padding: 1.2rem; }
   .login-brand-content { padding: 1.1rem 0 .25rem; }
   .login-brand-content p { margin-top: .6rem; }
-  .login-emblem { display: none; }
 }
 @media (max-width: 540px) {
   .page-heading { align-items: start; flex-direction: column; }

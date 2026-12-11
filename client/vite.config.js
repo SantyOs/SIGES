@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => {
       react(), tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon-192.png', 'icon-512.png', 'icon-maskable.png', 'offline.html'],
+        includeAssets: ['brand/*.png', 'offline.html'],
         manifest: {
           name: 'Sistema Inteligente de Gestión de Solicitudes',
           short_name: 'SIGES',
@@ -20,9 +20,9 @@ export default defineConfig(({ mode }) => {
           id: '/', start_url: '/', scope: '/', lang: 'es', display: 'standalone',
           theme_color: '#10213c', background_color: '#f1f5fb',
           icons: [
-            { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-            { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-            { src: '/icon-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            { src: '/brand/siges-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: '/brand/siges-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: '/brand/siges-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
         workbox: {

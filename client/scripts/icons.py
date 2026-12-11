@@ -1,18 +1,46 @@
-"""Recreate the SIGES app icons using only simple drawing primitives."""
+"""Export web and PWA assets from the approved SIGES logo."""
 from pathlib import Path
 from PIL import Image, ImageDraw
 
-public = Path(__file__).resolve().parents[1] / "public"
+client = Path(__file__).resolve().parents[1]
+output = client / 'public' / 'brand'
+output.mkdir(parents=True, exist_ok=True)
+original = Image.open(client / 'branding' / 'siges-original.png').convert('RGBA')
 
-for size, variant in [(192, "192"), (512, "512"), (512, "maskable")]:
-    image = Image.new("RGB", (size, size), "#2461c6")
-    draw = ImageDraw.Draw(image)
-    def coord(*values):
-        return tuple(round(size * value) for value in values)
-    draw.rounded_rectangle(coord(.295,.29,.705,.755), radius=round(size*.045),
-                           outline="white", width=round(size*.035))
-    draw.rounded_rectangle(coord(.403,.235,.597,.352), radius=round(size*.025),
-                           fill="#2461c6", outline="white", width=round(size*.029))
-    draw.line([coord(.38,.51), coord(.44,.565), coord(.55,.45)], fill="#d0e4ff", width=round(size*.027))
-    draw.line([coord(.38,.64), coord(.61,.64)], fill="white", width=round(size*.027))
-    image.save(public / f"icon-{variant}.png", optimize=True)
+# Discard nearly invisible pixels outside the design, preserving its visible edges.
+original.putalpha(original.getchannel('A').point(lambda alpha: alpha if alpha >= 12 else 0))
+lockup = original.crop(original.getbbox())
+lockup.thumbnail((1000, 250), Image.Resampling.LANCZOS)
+lockup.save(output / 'siges.png', optimize=True)
+
+# Keep the original outline for navy surfaces and raise the contrast of both inks.
+cobalt = lockup.getchannel('B').point(lambda blue: 255 if blue >= 95 else 0)
+on_navy = Image.composite(
+    Image.new('RGB', lockup.size, '#8ab7ff'),
+    Image.new('RGB', lockup.size, '#f5f8ff'),
+    cobalt,
+)
+on_navy.putalpha(lockup.getchannel('A'))
+on_navy.save(output / 'siges-on-navy.png', optimize=True)
+
+# The clear gap between the symbol and SIGES starts before x=718 in the approved file.
+symbol = original.crop((0, 0, 718, original.height))
+symbol = symbol.crop(symbol.getbbox())
+
+for filename, size, ratio, rounded in [
+    ('siges-favicon.png', 32, .76, True),
+    ('siges-apple-touch.png', 180, .69, False),
+    ('siges-icon-192.png', 192, .69, True),
+    ('siges-icon-512.png', 512, .69, True),
+    ('siges-maskable.png', 512, .61, False),
+]:
+    icon = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    painter = ImageDraw.Draw(icon)
+    if rounded:
+        painter.rounded_rectangle((0, 0, size - 1, size - 1), radius=round(size * .22), fill='#edf4ff')
+    else:
+        painter.rectangle((0, 0, size - 1, size - 1), fill='#edf4ff')
+    mark = symbol.copy()
+    mark.thumbnail((round(size * ratio), round(size * ratio)), Image.Resampling.LANCZOS)
+    icon.alpha_composite(mark, ((size - mark.width) // 2, (size - mark.height) // 2))
+    (icon if rounded else icon.convert('RGB')).save(output / filename, optimize=True)

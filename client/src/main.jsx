@@ -1,17 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, ClipboardList, LayoutList, LogOut, ShieldCheck, WifiOff } from 'lucide-react';
+import { ArrowRight, LayoutList, LogOut, ShieldCheck, WifiOff } from 'lucide-react';
 import { api, message, updateToken } from './api';
 import { Detail, Editor, List } from './requests';
 import { Loading, Notice } from './ui';
 import './style.css';
 
-export function Brand({ light = false }) {
-  return <div className={'brand' + (light ? ' brand-light' : '')}>
-    <img src="/icon-192.png" alt="" width="40" height="40" />
-    <span>SIGES</span>
-  </div>;
+function Brand({ onNavy = false }) {
+  const logo = onNavy ? 'siges-on-navy.png' : 'siges.png';
+  return <img className="brand" src={'/brand/' + logo} width="1000" height="231" alt="SIGES" />;
 }
 
 function Login({ onLogin, connectionError }) {
@@ -42,9 +40,8 @@ function Login({ onLogin, connectionError }) {
 
   return <main className="login-layout">
     <section className="login-branding" aria-labelledby="siges-name">
-      <Brand light />
+      <Brand onNavy />
       <div className="login-brand-content">
-        <div className="login-emblem"><ClipboardList size={38} aria-hidden="true" /></div>
         <h1 id="siges-name">Sistema Inteligente de Gestión de Solicitudes</h1>
         <p>Solicitudes simples. Soluciones inteligentes.</p>
       </div>
@@ -104,7 +101,7 @@ function Workspace({ session, onLogout }) {
   return <div className="shell">
     <a className="skip-link" href="#contenido">Saltar al contenido</a>
     <aside className="sidebar">
-      <Link to="/solicitudes" className="home-link" aria-label="SIGES, inicio"><Brand light /></Link>
+      <Link to="/solicitudes" className="home-link" aria-label="SIGES, inicio"><Brand onNavy /></Link>
       <nav aria-label="Menú principal">
         <NavLink to="/solicitudes" className="nav-item"><LayoutList size={20} aria-hidden="true" /> Solicitudes</NavLink>
       </nav>
@@ -178,8 +175,8 @@ function App() {
   }, [network, session, location.pathname, navigate]);
 
   if (!network) return <main className="standalone">
-    <div className="panel standalone-card"><WifiOff size={28} aria-hidden="true" />
-      <h1>Sin conexión</h1><p>Vuelve a conectarte para continuar en SIGES.</p>
+    <div className="panel standalone-card"><Brand />
+      <h1 className="offline-title"><WifiOff size={24} aria-hidden="true" />Sin conexión</h1><p>Vuelve a conectarte para continuar en SIGES.</p>
       <button className="button primary" onClick={() => window.location.reload()}>Reintentar</button>
     </div>
   </main>;
