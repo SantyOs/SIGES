@@ -1,0 +1,30 @@
+{
+  "name": "siges",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=22.13 <23"
+  },
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently --kill-others-on-fail \"npm:dev:server\" \"npm:dev:client\" \"npm:notifications\"",
+    "dev:server": "npm run start -w server",
+    "dev:client": "npm run dev -w client",
+    "notifications": "npm run notifications -w server",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server",
+    "db:migrate": "npm run db:migrate -w server",
+    "db:seed": "npm run db:seed -w server",
+    "test": "npm test -w server",
+    "test:e2e": "playwright test",
+    "demo:video": "node tests/demo/record.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "@axe-core/playwright": "^4.10.0",
+    "concurrently": "^9.2.0"
+  }
+}

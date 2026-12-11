@@ -1,0 +1,17 @@
+{
+  "name": "@siges/server",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node app.js",
+    "notifications": "node notifications/index.js",
+    "db:migrate": "node scripts/db.js migrate",
+    "db:seed": "node scripts/db.js seed",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "sails": "^1.5.0",
+    "better-sqlite3": "^12.5.0",
+    "bcrypt": "^6.0.0"
+  }
+}
