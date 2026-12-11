@@ -8,11 +8,15 @@ try {
 }
 
 const port = Number(process.env.PORT || 1337);
+const defaultOrigins = [
+  'http://127.0.0.1:5173', 'http://localhost:5173',
+  'http://127.0.0.1:' + port, 'http://localhost:' + port,
+];
 module.exports = {
   root,
   port,
   databasePath: path.resolve(root, process.env.DATABASE_PATH || './data/siges.sqlite'),
-  origins: (process.env.APP_ORIGIN || 'http://127.0.0.1:5173,http://127.0.0.1:' + port)
+  origins: (process.env.APP_ORIGIN || defaultOrigins.join(','))
     .split(',').map((origin) => origin.trim()),
   secureCookie: process.env.COOKIE_SECURE === 'true',
   notificationUrl: process.env.NOTIFICATIONS_URL || 'http://127.0.0.1:4100',

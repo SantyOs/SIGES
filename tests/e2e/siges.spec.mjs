@@ -109,3 +109,20 @@ test('PWA instalada en el origen, navegación offline y sesión al reconectar', 
   await context.setOffline(false);
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
 });
+
+test('API no disponible lleva al login y permite recuperar el acceso', async ({ page }) => {
+  const sessionUrl = '**/api/auth/session';
+  const unavailable = (route) => route.fulfill({ status: 500, body: 'Vite proxy error' });
+  await page.route(sessionUrl, unavailable);
+  await page.goto('/solicitudes');
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('No pudimos conectar con SIGES');
+  await expect(page.getByRole('heading', { name: 'Solicitudes', exact: true })).not.toBeVisible();
+
+  await page.unroute(sessionUrl, unavailable);
+  await page.getByRole('button', { name: 'Reintentar conexión' }).click();
+  await expect(page.getByRole('alert')).not.toBeVisible();
+  await login(page);
+  await expect(page).toHaveURL(/\/solicitudes$/);
+});

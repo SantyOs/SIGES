@@ -14,8 +14,8 @@ export function Brand({ light = false }) {
   </div>;
 }
 
-function Login({ onLogin }) {
-  const [working, setWorking] = useState(false);
+function Login({ onLogin, connectionError }) {
+  const [action, setAction] = useState(null);
   const [error, setError] = useState(null);
   const [fields, setFields] = useState({});
   const [showPassword, setShowPassword] = useState(false);
@@ -23,7 +23,7 @@ function Login({ onLogin }) {
   async function submit(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    setWorking(true); setError(null); setFields({});
+    setAction('login'); setError(null); setFields({});
     try {
       const { data } = await api.post('/auth/login', Object.fromEntries(form));
       updateToken(data.csrfToken);
@@ -31,7 +31,13 @@ function Login({ onLogin }) {
     } catch (problem) {
       setError(message(problem));
       setFields(problem.response?.data?.fields || {});
-    } finally { setWorking(false); }
+    } finally { setAction(null); }
+  }
+
+  async function retrySession() {
+    setAction('retry'); setError(null); setFields({});
+    try { await onLogin(); }
+    finally { setAction(null); }
   }
 
   return <main className="login-layout">
@@ -48,7 +54,11 @@ function Login({ onLogin }) {
         <div className="login-icon"><ShieldCheck size={23} aria-hidden="true" /></div>
         <h2 id="login-title">Iniciar sesión</h2>
         <p className="muted">Accede al espacio de trabajo de SIGES.</p>
-        {error && <Notice>{error}</Notice>}
+        {(error || connectionError) && <Notice>{error || connectionError}
+          {connectionError && <div><button type="button" className="text-button" onClick={retrySession} disabled={Boolean(action)}>
+            {action === 'retry' ? 'Verificando…' : 'Reintentar conexión'}
+          </button></div>}
+        </Notice>}
         <div className="field">
           <label htmlFor="email">Correo electrónico</label>
           <input id="email" name="email" type="email" autoComplete="username" required
@@ -66,7 +76,7 @@ function Login({ onLogin }) {
           </div>
           {fields.password && <span className="field-error" id="password-error">{fields.password}</span>}
         </div>
-        <button className="button primary wide" disabled={working}>{working ? 'Ingresando…' : 'Ingresar'}<ArrowRight size={18} aria-hidden="true" /></button>
+        <button className="button primary wide" disabled={Boolean(action)}>{action === 'login' ? 'Ingresando…' : 'Ingresar'}<ArrowRight size={18} aria-hidden="true" /></button>
       </form>
     </section>
   </main>;
@@ -128,21 +138,20 @@ function Workspace({ session, onLogout }) {
 function App() {
   const [network, setNetwork] = useState(navigator.onLine);
   const [session, setSession] = useState(undefined);
-  const [error, setError] = useState('');
+  const [connectionError, setConnectionError] = useState('');
   const navigate = useNavigate();
   const location = useLocation();
 
   async function checkSession() {
-    setError('');
     try {
       const { data } = await api.get('/auth/session');
       updateToken(data.csrfToken);
+      setConnectionError('');
       setSession(data);
     } catch (problem) {
-      if (problem.response?.status === 401) {
-        updateToken(undefined);
-        setSession(null);
-      } else if (navigator.onLine) setError(message(problem));
+      updateToken(undefined);
+      setConnectionError(problem.response?.status === 401 ? '' : message(problem));
+      setSession(null);
     }
   }
 
@@ -176,11 +185,8 @@ function App() {
       <button className="button primary" onClick={() => window.location.reload()}>Reintentar</button>
     </div>
   </main>;
-  if (error) return <main className="standalone"><div className="panel standalone-card">
-    <Brand /><Notice>{error}</Notice><button className="button primary" onClick={checkSession}>Reintentar</button>
-  </div></main>;
   if (session === undefined) return <main className="standalone"><Loading>Verificando sesión…</Loading></main>;
-  if (!session) return <Login onLogin={checkSession} />;
+  if (!session) return <Login onLogin={checkSession} connectionError={connectionError} />;
   return <Workspace session={session} onLogout={() => { updateToken(undefined); setSession(null); }} />;
 }
 
