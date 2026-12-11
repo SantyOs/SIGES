@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, ClipboardList, FileText, LayoutList, LogOut, ShieldCheck, WifiOff } from 'lucide-react';
+import { ArrowRight, ClipboardList, LayoutList, LogOut, ShieldCheck, WifiOff } from 'lucide-react';
 import { api, message, updateToken } from './api';
 import { Detail, Editor, List } from './requests';
 import { Loading, Notice } from './ui';
@@ -108,19 +108,17 @@ function Workspace({ session, onLogout }) {
       <nav aria-label="Menú principal">
         <NavLink to="/solicitudes" className="nav-item"><LayoutList size={20} aria-hidden="true" /> Solicitudes</NavLink>
       </nav>
-      <div className="side-foot">Gestión de solicitudes</div>
+      <div className="sidebar-account">
+        <div className="account">
+          <span className="avatar" aria-hidden="true">{session.user.email[0].toUpperCase()}</span>
+          <span className="account-email" title={session.user.email}>{session.user.email}</span>
+        </div>
+        <button type="button" className="button sidebar-logout" onClick={logout} disabled={loggingOut}>
+          <LogOut size={17} aria-hidden="true" /><span>Cerrar sesión</span>
+        </button>
+      </div>
     </aside>
     <div className="workspace">
-      <header className="topbar">
-        <div className="top-context"><FileText size={17} aria-hidden="true" /> Espacio de trabajo</div>
-        <div className="top-account">
-          <span className="account"><span className="avatar" aria-hidden="true">{session.user.email[0].toUpperCase()}</span>
-            <span className="account-email">{session.user.email}</span></span>
-          <button type="button" className="button subtle" onClick={logout} disabled={loggingOut}>
-            <LogOut size={17} aria-hidden="true" /><span>Cerrar sesión</span>
-          </button>
-        </div>
-      </header>
       <main id="contenido" tabIndex={-1} className="content">
         {logoutError && <Notice>{logoutError}</Notice>}
         <Routes>

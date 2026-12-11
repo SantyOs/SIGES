@@ -28,8 +28,8 @@ h3 { font-size: .99rem; font-weight: 720; }
 .button svg { flex: none; }
 .primary { background: var(--blue); color: #fff; box-shadow: 0 2px 5px #123e8526; }
 .primary:hover:not(:disabled) { background: #113d8f; }
-.secondary, .subtle { background: #fff; color: #254368; border-color: #cbd9ed; }
-.secondary:hover, .subtle:hover { background: #eaf1fd; }
+.secondary { background: #fff; color: #254368; border-color: #cbd9ed; }
+.secondary:hover { background: #eaf1fd; }
 .danger-outline { background: #fff; border-color: #ebc6c4; color: #982c36; }
 .danger-outline:hover { background: #fff1ef; }
 .danger { background: #a12633; color: white; }
@@ -39,19 +39,20 @@ h3 { font-size: .99rem; font-weight: 720; }
 .skip-link { position: fixed; top: .6rem; left: .6rem; z-index: 3; transform: translateY(-160%); padding: .6rem; background: white; border-radius: .4rem; }
 .skip-link:focus { transform: none; }
 .shell { min-height: 100vh; display: grid; grid-template-columns: 228px minmax(0, 1fr); }
-.sidebar { display: flex; flex-direction: column; gap: 2.15rem; padding: 1.25rem 1rem; background: var(--navy); color: #dce7f7; }
+.sidebar { position: sticky; top: 0; align-self: start; min-height: 100vh; min-height: 100dvh; max-height: 100dvh; overflow: auto;
+  display: flex; flex-direction: column; gap: 2.15rem; padding: 1.25rem 1rem; background: var(--navy); color: #dce7f7; }
 .home-link { align-self: start; margin-left: .35rem; }
 .nav-item { display: flex; gap: .7rem; align-items: center; min-height: 46px; padding: .6rem .75rem; border-radius: .65rem;
   text-decoration: none; font-weight: 670; color: #dce7f7; }
 .nav-item:hover, .nav-item.active { background: #213b61; color: #fff; }
 .nav-item.active svg { color: #accbff; }
-.side-foot { margin-top: auto; padding: 1rem .45rem .35rem; border-top: 1px solid #365073; font-size: .82rem; color: #bbcae0; }
-.workspace { min-width: 0; }
-.topbar { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: .75rem;
-  padding: .6rem clamp(1rem, 3.2vw, 2.8rem); border-bottom: 1px solid var(--line); background: #fff; }
-.top-context, .top-account, .account { display: flex; align-items: center; gap: .57rem; font-size: .88rem; color: #405471; }
+.sidebar-account { display: grid; gap: .75rem; margin-top: auto; padding-top: 1rem; border-top: 1px solid #365073; }
+.account { display: flex; align-items: center; gap: .55rem; min-width: 0; color: #dce7f7; font-size: .88rem; }
 .avatar { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: #e3edff; color: #17479e; font-weight: 740; }
-.account-email { max-width: 185px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-logout { justify-content: flex-start; background: #213b61; border-color: #365073; color: #fff; }
+.sidebar-logout:hover:not(:disabled) { background: #2b4b78; }
+.workspace { min-width: 0; }
 .content { max-width: 1440px; margin: 0 auto; padding: clamp(1.1rem, 3.2vw, 2.8rem); }
 .content:focus { outline: none; }
 .page-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.35rem; }
@@ -165,12 +166,12 @@ textarea { resize: vertical; }
 }
 @media (max-width: 760px) {
   .shell { display: block; }
-  .sidebar { padding: .65rem 1rem; flex-direction: row; gap: .8rem; align-items: center; justify-content: space-between; }
+  .sidebar { position: static; min-height: auto; max-height: none; overflow: visible; display: grid;
+    grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: .65rem 1rem; gap: .65rem; }
+  .sidebar-account { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding-top: .65rem; }
   .sidebar .brand img { width: 34px; height: 34px; }
   .home-link { align-self: center; margin-left: 0; }
   .nav-item { min-height: 40px; }
-  .side-foot, .top-context { display: none; }
-  .topbar { min-height: 57px; justify-content: end; }
   .detail-grid { grid-template-columns: 1fr; }
   .login-layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .login-branding { padding: 1.2rem; }
@@ -193,6 +194,5 @@ textarea { resize: vertical; }
   .record-area { grid-row: 3; grid-column: 1 / -1; }
   .row-link { grid-column: 4; grid-row: 1; }
   .field-grid { grid-template-columns: 1fr; }
-  .account-email { max-width: 120px; }
 }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
