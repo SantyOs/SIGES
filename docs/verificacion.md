@@ -8,7 +8,7 @@
 | Login, sesión protegida, escritura bloqueada sin CSRF y logout que revoca la sesión | `npm test` |
 | CRUD, filtros, indicadores, análisis simulado, estados vacíos y contenido de usuario mostrado como texto | Playwright en Chromium de escritorio y emulación móvil |
 | Contraste y comprobaciones automáticas de accesibilidad en login, listado, editor y detalle, con revisión por teclado de login, navegación y cierre del diálogo | Playwright con axe |
-| HTTP 201 y 400, caída de un proceso real, error en interfaz y reintento con el servicio reiniciado | `npm test`, Playwright y video |
+| HTTP 201 y 400, caída de un proceso real, error en interfaz y reintento con el servicio reiniciado | `npm run test:notifications` y Playwright |
 | Respuesta de integración inválida y timeout | Prueba del adaptador y verificación de cinco segundos con un servidor HTTP que no responde |
 | Manifiesto, service worker, navegación offline y retorno con sesión activa o ausente | Playwright sobre la demo compilada |
 
@@ -25,8 +25,8 @@ La herramienta fue Codex. Estos extractos corresponden a interacciones del proye
 ## Nota de cierre
 
 - Inicio de implementación local aproximado: **11 de diciembre de 2026, 5:29 p. m. (America/Bogota)**. Corresponde a la creación del entorno local.
-- Cierre aproximado: **11 de diciembre de 2026, 17:44 (America/Bogota)**. Tiempo de implementación local y verificación: aproximadamente **16 minutos**.
+- Primera versión cerrada aproximadamente el **11 de diciembre de 2026 a las 17:44 (America/Bogota)**, tras unos **16 minutos** de implementación local. Hubo cambios posteriores. Queda pendiente registrar el tiempo total real y la hora de cierre definitiva antes de la entrega.
 - Funciones completas: acceso, solicitudes, análisis simulado, notificaciones, datos iniciales, SQLite y PWA.
-- El alcance de la primera versión es local, de un solo rol y con datos ficticios. El análisis se genera por reglas y la PWA muestra una pantalla sin conexión. Las pruebas móviles usan emulación en Chromium. La instalación en dispositivos físicos y la infraestructura en nube quedan pendientes de validación.
-- No se reutilizó código de otro repositorio ni una plantilla de terceros. El logo original generado para SIGES está en `client/branding/`. Para regenerar las variantes web y los iconos PNG, ejecuta `python client/scripts/icons.py` con Pillow instalado. Los assets ya están incluidos para la compilación normal. Las bibliotecas están declaradas en los dos manifiestos y el archivo de bloqueo.
-- MCP y otros retos avanzados quedan fuera de esta versión.
+- El alcance es local, de un solo rol y con datos ficticios. El análisis puede usar Gemini o reglas locales y la PWA muestra una pantalla sin conexión. La prueba con una clave real de Gemini queda pendiente. Las pruebas móviles usan emulación en Chromium. La instalación en dispositivos físicos y la infraestructura en nube quedan pendientes de validación.
+- No se reutilizó código de otro repositorio ni una plantilla de terceros. El logo original generado para SIGES está en `client/branding/`. Para regenerar las variantes web y los iconos PNG, ejecuta `python client/scripts/icons.py` con Pillow instalado. Los assets ya están incluidos para la compilación normal. Los manifiestos y archivos de bloqueo están versionados. El microservicio tiene su propio paquete independiente en `notifications-service/`.
+- El reto MCP se implementó después de la primera entrega. [Ver la configuración y la evidencia de invocación](mcp.md).

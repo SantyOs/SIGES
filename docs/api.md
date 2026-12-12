@@ -41,19 +41,33 @@ Cuerpo de creación y ejemplo de registro devuelto:
     "categoria": "Incidente tecnológico",
     "area": "Tecnología",
     "prioridad": "Alta",
-    "impacto": "Atención prioritaria",
-    "accion_recomendada": "Revisa el servicio afectado y registra la causa."
+    "impacto": "Disponibilidad de sistemas internos",
+    "accion_recomendada": "Revisa el servicio afectado y registra la causa.",
+    "origen": "simulado",
+    "modelo": null
   }
 }
 ```
+
+El análisis incluye `origen` (`gemini`, `simulado` o `respaldo`) y `modelo` (identificador remoto o `null`). Un fallo del proveedor conserva el `201` si se guarda la solicitud con el análisis de respaldo.
 
 Título de 1 a 120 caracteres y descripción de 1 a 4000. Las áreas son Tecnología, Operaciones y Administración. Los estados son Pendiente, En curso y Resuelta. Las prioridades son Baja, Media y Alta.
 
 Los errores devuelven `code`, `message` y `fields` si hay errores asociados a campos. Por ejemplo, ante un título inválido, `400` con `{"code":"DATOS_INVALIDOS","message":"Revisa los datos indicados.","fields":{"titulo":"Escribe entre 1 y 120 caracteres."}}`. Otros estados son `401` para credenciales inválidas o sesión ausente, `403` para origen o CSRF inválidos, `404` si el registro no existe, `429` tras exceder intentos y `500` para errores internos. La integración responde `502` si el servicio falla o incumple el contrato y `504` si se supera el tiempo de espera.
 
+[Ver cómo el servidor MCP reutiliza el listado autenticado](mcp.md).
+
 ## Simulador independiente
 
+El paquete [`notifications-service/`](../notifications-service/README.md) se inicia por separado. Sails se conecta a su URL mediante `NOTIFICATIONS_URL`. El puerto por defecto es 4100; para cambiarlo usa `NOTIFICATIONS_PORT` en el `.env` del microservicio.
+
 `POST http://127.0.0.1:4100/notificaciones` recibe JSON con `solicitud_id`, `titulo` y `prioridad`. El identificador y el título son textos no vacíos. La prioridad admite los tres valores del catálogo. El servicio devuelve `201` con un identificador de notificación o `400` con `{"error":"datos_invalidos"}`.
+
+Petición válida en PowerShell:
+
+```powershell
+curl.exe -i --json '{"solicitud_id":"SOL-001","titulo":"Prueba","prioridad":"Alta"}' http://127.0.0.1:4100/notificaciones
+```
 
 Prueba inválida en PowerShell:
 
