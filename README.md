@@ -134,7 +134,7 @@ npm run test:e2e
 npm run demo:video -- ./test-results/demo
 ```
 
-Playwright arranca Sails y una vista previa del frontend compilado en puertos separados, con una base independiente y temporal. El comando de video graba el recorrido real en Chromium con subtítulos y deja un WebM en el directorio seleccionado. Las pruebas cubren acceso, CRUD, filtros, paginación, análisis local, notificaciones, caída y recuperación del servicio, accesibilidad y PWA.
+Playwright arranca Sails y una vista previa del frontend compilado en puertos separados, con una base independiente y temporal. El comando de video graba el recorrido real en Chromium con subtítulos y deja un WebM en el directorio seleccionado. [Consulta los casos, resultados y tres ejemplos de uso de IA](docs/verificacion.md).
 
 ## Plan de despliegue en AWS
 
