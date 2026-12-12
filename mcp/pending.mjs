@@ -22,9 +22,10 @@ function localOrigin(env) {
   } catch {
     throw new SigesError('MCP_SIGES_URL no contiene una URL local válida.');
   }
-  if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1'
+  const allowedHost = url.hostname === '127.0.0.1' || (env.MCP_DOCKER_MODE === 'true' && url.hostname === 'api');
+  if (url.protocol !== 'http:' || !allowedHost
       || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
-    throw new SigesError('MCP_SIGES_URL debe ser el origen HTTP de SIGES en 127.0.0.1.');
+    throw new SigesError('MCP_SIGES_URL debe ser el origen HTTP local de SIGES.');
   }
   return url.origin;
 }

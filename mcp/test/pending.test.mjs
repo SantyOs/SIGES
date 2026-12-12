@@ -92,5 +92,5 @@ test('el MCP rechaza un destino fuera de loopback', async (t) => {
   });
   const result = await client.callTool({ name: toolName, arguments: {} });
   assert.equal(result.isError, true);
-  assert.match(result.content[0].text, /origen HTTP de SIGES en 127\.0\.0\.1/);
+  assert.match(result.content[0].text, /origen HTTP local de SIGES/);
 });

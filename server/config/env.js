@@ -15,6 +15,7 @@ const defaultOrigins = [
 module.exports = {
   root,
   port,
+  host: process.env.SIGES_HOST || '127.0.0.1',
   databasePath: path.resolve(root, process.env.DATABASE_PATH || './data/siges.sqlite'),
   origins: (process.env.APP_ORIGIN || defaultOrigins.join(','))
     .split(',').map((origin) => origin.trim()),

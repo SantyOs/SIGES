@@ -20,7 +20,7 @@ let stopNotifications;
 try {
   await new Promise((resolve, reject) => {
     app.stdout.on('data', (chunk) => {
-      if (String(chunk).includes('Entorno de pruebas disponible')) resolve();
+      if (String(chunk).includes('Local:')) resolve();
     });
     app.once('error', reject);
     app.once('exit', () => reject(new Error('El servidor de demostración cerró al iniciar.')));
@@ -47,7 +47,7 @@ try {
     box.textContent = value;
   }, text);
 
-  await page.goto('http://127.0.0.1:17339/login');
+  await page.goto('http://127.0.0.1:17340/login');
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
   await page.screenshot({ path: path.join(output, 'login.png') });
   await caption('SIGES · Sistema Inteligente de Gestión de Solicitudes');

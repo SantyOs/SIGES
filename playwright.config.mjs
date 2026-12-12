@@ -10,10 +10,10 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: 'list',
-  use: { baseURL: 'http://127.0.0.1:17337', trace: 'retain-on-failure' },
+  use: { baseURL: 'http://127.0.0.1:17338', trace: 'retain-on-failure' },
   webServer: {
     command: 'node tests/support/run-server.mjs',
-    url: 'http://127.0.0.1:17337/login',
+    url: 'http://127.0.0.1:17338/login',
     timeout: 45000,
     reuseExistingServer: false,
   },

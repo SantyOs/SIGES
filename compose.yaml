@@ -1,0 +1,73 @@
+name: siges
+
+services:
+  init:
+    build: .
+    environment:
+      DATABASE_PATH: /data/siges.sqlite
+      DEMO_EMAIL: ${DEMO_EMAIL:-}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    volumes:
+      - siges_data:/data
+    command: ["node", "server/scripts/compose-init.js"]
+    restart: "no"
+
+  api:
+    build: .
+    environment:
+      SIGES_HOST: 0.0.0.0
+      PORT: "1337"
+      DATABASE_PATH: /data/siges.sqlite
+      APP_ORIGIN: http://127.0.0.1:5173,http://localhost:5173,http://api:1337
+      NOTIFICATIONS_URL: http://notifications:4100
+      COOKIE_SECURE: "false"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      GEMINI_TIMEOUT_MS: ${GEMINI_TIMEOUT_MS:-5000}
+    ports:
+      - "127.0.0.1:1337:1337"
+    volumes:
+      - siges_data:/data
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:1337/api/auth/session').then(r=>process.exit(r.status===401?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  frontend:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    ports:
+      - "127.0.0.1:5173:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  notifications:
+    build: ./notifications-service
+    environment:
+      NOTIFICATIONS_HOST: 0.0.0.0
+      NOTIFICATIONS_PORT: "4100"
+    ports:
+      - "127.0.0.1:4100:4100"
+
+  mcp:
+    build: .
+    environment:
+      PORT: "1337"
+      MCP_SIGES_URL: http://api:1337
+      MCP_DOCKER_MODE: "true"
+      DEMO_EMAIL: ${DEMO_EMAIL:-}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ["node", "-e", "setInterval(() => {}, 2147483647)"]
+    init: true
+
+volumes:
+  siges_data:

@@ -3,7 +3,23 @@
     "siges": {
       "type": "stdio",
       "command": "node",
-      "args": ["${workspaceFolder}/mcp/index.mjs"]
+      "args": [
+        "${workspaceFolder}/mcp/index.mjs"
+      ]
+    },
+    "siges-docker": {
+      "type": "stdio",
+      "command": "docker",
+      "args": [
+        "compose",
+        "-f",
+        "${workspaceFolder}/compose.yaml",
+        "exec",
+        "-T",
+        "mcp",
+        "node",
+        "/app/mcp/index.mjs"
+      ]
     }
   }
 }

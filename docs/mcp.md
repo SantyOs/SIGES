@@ -20,7 +20,7 @@ En el Inspector, selecciona **Connect**, abre **Tools** y ejecuta `listar_solici
 
 El proceso MCP lee la cuenta de demostración del `.env` local de la raíz. Inicia sesión en Sails, consulta `GET /api/solicitudes?estado=Pendiente` con la cookie de esa sesión e intenta cerrarla al terminar. Así usa la misma base SQLite y el mismo control de acceso de la aplicación. El MCP no expone el correo, la contraseña, la cookie, el token CSRF, la descripción ni el análisis de las solicitudes.
 
-Si Sails usa otro puerto, el MCP lo toma de `PORT` o puedes indicar `MCP_SIGES_URL`. Este valor debe ser un origen HTTP en `127.0.0.1` sin ruta adicional y estar permitido por `APP_ORIGIN`. El proceso rechaza otros destinos. Con credenciales inválidas o sin Sails, devuelve un error de herramienta en lugar de un listado.
+Si Sails usa otro puerto, el MCP lo toma de `PORT` o puedes indicar `MCP_SIGES_URL`. Este valor debe ser un origen HTTP en `127.0.0.1` sin ruta adicional y estar permitido por `APP_ORIGIN`. En modo local el proceso rechaza otros destinos. En Compose se permite exclusivamente el nombre interno `api` mediante `MCP_DOCKER_MODE=true`. Con credenciales inválidas o sin Sails, devuelve un error de herramienta en lugar de un listado.
 
 ## Evidencia de invocación
 
@@ -32,3 +32,7 @@ SIGES rechazó las credenciales de la cuenta de prueba.
 ```
 
 La prueba comprueba también el caso sin pendientes, el rechazo de argumentos que intentan cambiar el estado, el cierre de la sesión de lectura y el bloqueo de destinos fuera de loopback. El entorno de pruebas no necesita el simulador de notificaciones ni una clave de Gemini.
+
+## Uso con Docker Compose
+
+Ejecuta `docker compose up --build -d` y selecciona `siges-docker` en la configuración MCP de VS Code. El cliente usa `docker compose exec -T mcp node /app/mcp/index.mjs`; el contenedor MCP consulta Sails por la red interna y no publica puertos.

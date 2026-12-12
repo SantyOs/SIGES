@@ -13,7 +13,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('NOTIFICATIONS_PORT debe ser un entero entre 1 y 65535.');
 }
 
-const hostname = '127.0.0.1';
+const hostname = process.env.NOTIFICATIONS_HOST || '127.0.0.1';
 const server = serve({ fetch: app.fetch, hostname, port }, (address) => {
   console.log('Simulador disponible en http://' + hostname + ':' + address.port);
 });

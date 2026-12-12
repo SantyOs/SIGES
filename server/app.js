@@ -1,5 +1,3 @@
-const path = require('node:path');
-const fs = require('node:fs');
 const { Sails } = require('sails');
 const { openDb, migrate } = require('./lib/db');
 const { makeRoutes } = require('./lib/routes');
@@ -9,25 +7,16 @@ function start(settings = config) {
   const db = openDb(settings.databasePath);
   migrate(db);
   const sails = new Sails();
-  const dist = path.join(config.root, 'client', 'dist');
-  const index = path.join(dist, 'index.html');
   const routes = makeRoutes(db, settings);
-  for (const url of ['/', '/login', '/solicitudes', '/solicitudes/nueva', '/solicitudes/:id', '/solicitudes/:id/editar']) {
-    routes['GET ' + url] = (_req, res) => {
-      if (!fs.existsSync(index)) return res.status(404).send('Compila el cliente con npm run build o usa Vite.');
-      res.sendFile(index);
-    };
-  }
 
   return new Promise((resolve, reject) => {
     sails.lift({
       appPath: __dirname,
-      host: '127.0.0.1',
-      explicitHost: '127.0.0.1',
+      host: settings.host || '127.0.0.1',
+      explicitHost: settings.host || '127.0.0.1',
       port: settings.port,
       hooks: { grunt: false, orm: false, sockets: false, pubsub: false, session: false, views: false },
       blueprints: { actions: false, rest: false, shortcuts: false },
-      paths: { public: dist },
       routes,
       http: {
         middleware: {
@@ -43,7 +32,7 @@ function start(settings = config) {
               code: 'CUERPO_INVALIDO', message: 'El cuerpo de la petición no es válido.',
             });
           },
-          order: ['responseHeaders', 'cookieParser', 'bodyParser', 'parseFailures', 'router', 'www'],
+          order: ['responseHeaders', 'cookieParser', 'bodyParser', 'parseFailures', 'router'],
         },
       },
       log: { level: 'warn' },
