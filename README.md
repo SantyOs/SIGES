@@ -29,14 +29,26 @@ npm run dev
 
 Abre [http://127.0.0.1:5173](http://127.0.0.1:5173) e ingresa con el correo y la contraseña de tu `.env`. Para cambiar cualquiera de los dos, edita el archivo y ejecuta otra vez `npm run db:seed`. El seed actualiza la cuenta de demostración, invalida sus sesiones anteriores y conserva las solicitudes existentes. Si falta alguna solicitud de ejemplo, la repone. El archivo `.env` se mantiene fuera de Git.
 
-Para la demo compilada, detén `npm run dev` y ejecuta:
+Para revisar localmente la versión compilada de la PWA, ejecuta `npm run build`, inicia Sails con `npm start` y, en otra terminal, ejecuta `npm run preview -w client`. Abre [http://127.0.0.1:4173](http://127.0.0.1:4173). Esta vista previa sirve para pruebas locales. Para ejecutar los archivos compilados como servicio usa Docker Compose.
+
+## Docker Compose
+
+Requiere Docker Desktop con el motor iniciado. En el `.env` de la raíz, define `DEMO_EMAIL` y `DEMO_PASSWORD` como se explica arriba. Para Gemini, configura opcionalmente las variables descritas más adelante. Desde la raíz ejecuta:
 
 ```powershell
-npm run build
-npm start
+docker compose up --build -d
 ```
 
-Abre [http://127.0.0.1:1337](http://127.0.0.1:1337).
+Abre [http://127.0.0.1:5173](http://127.0.0.1:5173). Un contenedor Nginx sirve el frontend y reenvía `/api` a Sails. El backend queda en `127.0.0.1:1337`. Compose también arranca el simulador en el puerto 4100 y un contenedor para el MCP. La inicialización crea el usuario y los cinco registros ficticios solo cuando no existe la cuenta. El volumen `siges_data` conserva SQLite entre reinicios.
+
+Para detener los contenedores conservando la base, usa `docker compose down`. Si cambias las credenciales de demostración en `.env`, actualiza la cuenta existente explícitamente y vuelve a iniciar:
+
+```powershell
+docker compose run --rm --no-deps init node server/scripts/db.js seed
+docker compose up -d --force-recreate mcp
+```
+
+Para conectar el MCP a VS Code con los contenedores iniciados, usa **MCP: List Servers** y selecciona `siges-docker` en la configuración de `.vscode/mcp.json`. Este cliente ejecuta `docker compose exec -T mcp node /app/mcp/index.mjs` y transmite MCP por stdio. La conexión con Sails ocurre en la red interna de Compose. La opción `siges` de la misma configuración mantiene el flujo local sin Docker.
 
 ## Servicio de notificaciones
 
@@ -93,7 +105,8 @@ flowchart LR
   S -->|"HTTP POST /notificaciones"| N["Proceso local de notificaciones"]
 ```
 
-- `client/` contiene la interfaz y la PWA. En desarrollo, Vite reenvía `/api` a Sails. Para una demo compilada, Sails sirve también la interfaz y sus recursos.
+- `client/` contiene la interfaz y la PWA. Vite en desarrollo y Nginx en Docker sirven el frontend y reenvían `/api` a Sails. La PWA pertenece al origen del frontend.
+- El listado muestra cinco solicitudes por página. Los filtros conservan el total de coincidencias y, al cambiarlos, vuelve a la primera página.
 - `server/` contiene rutas explícitas, validación, lógica y repositorios SQLite. `users` se relaciona con sus `sessions` y `solicitudes`. Cada solicitud tiene un `analisis`, que se elimina junto con ella. Las migraciones y el seed pueden volver a ejecutarse.
 - La contraseña de demostración se guarda como un hash bcrypt. La cookie de sesión es opaca y el servidor conserva su hash. Las sesiones duran ocho horas. Las operaciones de escritura comprueban el origen y, cuando requieren sesión, el token CSRF. El listado no distingue por propietario porque hay un solo rol interno.
 - Al crear una solicitud, el análisis sugiere área, prioridad, categoría, impacto y acción. Editar conserva el análisis inicial. El paquete `notifications-service/` usa Hono con su adaptador de Node y expone el contrato HTTP en otro proceso. No envía mensajes reales.
@@ -121,7 +134,7 @@ npm run test:e2e
 npm run demo:video -- ./test-results/demo
 ```
 
-Playwright arranca la demo compilada con una base independiente y temporal. El comando de video graba el recorrido real en Chromium con subtítulos y deja un WebM en el directorio seleccionado. [Consultar pruebas, evidencias de IA y nota de cierre](docs/verificacion.md).
+Playwright arranca Sails y una vista previa del frontend compilado en puertos separados, con una base independiente y temporal. El comando de video graba el recorrido real en Chromium con subtítulos y deja un WebM en el directorio seleccionado. [Consultar pruebas, evidencias de IA y nota de cierre](docs/verificacion.md).
 
 ## Plan de despliegue en AWS
 

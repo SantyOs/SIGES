@@ -27,17 +27,30 @@ function Metric({ title, value, icon: Icon, tone }) {
 export function List({ catalogos }) {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
+  const pageSize = 5;
   const filterQuery = new URLSearchParams();
   for (const key of ['estado', 'prioridad', 'area']) {
     if (params.get(key)) filterQuery.set(key, params.get(key));
   }
   const query = filterQuery.toString();
   const { data, error, retry } = useResource('/solicitudes' + (query ? '?' + query : ''));
+  const totalResults = data?.solicitudes.length ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalResults / pageSize));
+  const requestedPage = Number(params.get('pagina'));
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
+    ? Math.min(requestedPage, totalPages) : 1;
+  const visibleRequests = data?.solicitudes.slice((page - 1) * pageSize, page * pageSize) ?? [];
 
   function setFilter(key, value) {
     const next = new URLSearchParams(filterQuery);
     if (value) next.set(key, value);
     else next.delete(key);
+    setParams(next);
+  }
+
+  function setPage(nextPage) {
+    const next = new URLSearchParams(filterQuery);
+    if (nextPage > 1) next.set('pagina', String(nextPage));
     setParams(next);
   }
 
@@ -54,7 +67,7 @@ export function List({ catalogos }) {
     <section className="panel request-list" aria-labelledby="list-title">
       <div className="list-heading">
         <div><h2 id="list-title">Listado de solicitudes</h2>
-          {data && <p aria-live="polite">{data.solicitudes.length} {data.solicitudes.length === 1 ? 'resultado' : 'resultados'}</p>}
+          {data && <p aria-live="polite">{totalResults} {totalResults === 1 ? 'resultado' : 'resultados'}</p>}
         </div>
         {query && <button className="button secondary" onClick={() => setParams({})}>Limpiar filtros</button>}
       </div>
@@ -74,7 +87,7 @@ export function List({ catalogos }) {
           <p>{query ? 'Prueba con otros filtros.' : 'Crea una solicitud para empezar.'}</p></div>
         : <ul className="records" aria-label="Resultados de solicitudes">
           <li className="record record-head" aria-hidden="true"><span>Solicitud</span><span>Área</span><span>Estado</span><span>Prioridad</span><span>Creada</span><span /></li>
-          {data.solicitudes.map((item) =>
+          {visibleRequests.map((item) =>
             <li className="record" key={item.id}>
               <div className="record-title">
                 <FileText size={19} aria-hidden="true" />
@@ -89,6 +102,11 @@ export function List({ catalogos }) {
             </li>
           )}
         </ul>}
+      {data && totalPages > 1 && <nav className="pagination" aria-label="Páginas de solicitudes">
+        <button type="button" className="button secondary" onClick={() => setPage(page - 1)} disabled={page === 1}>Anterior</button>
+        <span aria-live="polite">Página {page} de {totalPages}</span>
+        <button type="button" className="button secondary" onClick={() => setPage(page + 1)} disabled={page === totalPages}>Siguiente</button>
+      </nav>}
     </section>
   </>;
 }

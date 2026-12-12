@@ -82,6 +82,8 @@ textarea { resize: vertical; }
 [aria-invalid="true"] { border-color: #a12633; }
 .field-error { color: #a12633; font-size: .87rem; }
 .records { padding: 0; margin: 0; list-style: none; }
+.pagination { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .8rem; padding: .8rem 1.2rem; border-top: 1px solid #e3eaf4; color: #405572; font-size: .9rem; }
+.pagination .button { min-width: 92px; }
 .record { display: grid; grid-template-columns: minmax(0, 2.5fr) minmax(0, 1.18fr) minmax(94px, .95fr) minmax(82px, .85fr) minmax(95px, .9fr) 36px;
   align-items: center; gap: .52rem; padding: .7rem 1.2rem; min-height: 72px; border-top: 1px solid #e3eaf4; font-size: .87rem; }
 .record:hover { background: #fbfdff; }

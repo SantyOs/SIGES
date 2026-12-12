@@ -96,6 +96,35 @@ test('login, acceso protegido, CRUD, filtros y accesibilidad', async ({ page, re
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
 });
 
+test('paginación con seis solicitudes y filtros', async ({ page }) => {
+  await page.goto('/login');
+  await login(page);
+  await page.getByRole('link', { name: 'Nueva solicitud' }).click();
+  await page.getByLabel('Título').fill('Sexta solicitud de paginación');
+  await page.getByLabel('Descripción').fill('Comprobar el paso entre páginas.');
+  await page.getByLabel('Área').selectOption('Tecnología');
+  await page.getByRole('button', { name: 'Crear solicitud' }).click();
+  await expect(page.getByRole('heading', { name: 'Sexta solicitud de paginación' })).toBeVisible();
+  await page.getByRole('link', { name: 'Volver a solicitudes' }).click();
+  const list = page.getByRole('list', { name: 'Resultados de solicitudes' });
+  await expect(list.locator('li.record:not(.record-head)')).toHaveCount(5);
+  await expect(page.getByRole('navigation', { name: 'Páginas de solicitudes' })).toContainText('Página 1 de 2');
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(page).toHaveURL(/pagina=2/);
+  await expect(list.locator('li.record:not(.record-head)')).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByRole('navigation', { name: 'Páginas de solicitudes' })).toContainText('Página 2 de 2');
+  await page.getByLabel('Prioridad', { exact: false }).selectOption('Alta');
+  await expect(page).not.toHaveURL(/pagina=2/);
+  await expect(page.getByRole('navigation', { name: 'Páginas de solicitudes' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+  await expect(page.getByRole('navigation', { name: 'Páginas de solicitudes' })).toContainText('Página 1 de 2');
+  await page.getByRole('link', { name: 'Sexta solicitud de paginación', exact: true }).click();
+  await page.getByRole('button', { name: 'Eliminar', exact: true }).click();
+  await page.getByRole('button', { name: 'Sí, eliminar' }).click();
+  await expect(page.getByRole('region', { name: 'Total de solicitudes' })).toContainText('5');
+});
+
 test('notificación HTTP, simulador detenido y reintento', async ({ page, request }) => {
   let stop = await startNotifications(17410);
   try {
@@ -158,4 +187,15 @@ test('API no disponible lleva al login y permite recuperar el acceso', async ({ 
   await expect(page.getByRole('alert')).not.toBeVisible();
   await login(page);
   await expect(page).toHaveURL(/\/solicitudes$/);
+});
+
+test('el backend solo expone API y la PWA pertenece al frontend', async ({ request }) => {
+  const backend = 'http://127.0.0.1:17337';
+  for (const route of ['/', '/login', '/manifest.webmanifest', '/sw.js']) {
+    const response = await request.get(backend + route);
+    expect(response.status()).toBe(404);
+  }
+  expect((await request.get(backend + '/api/auth/session')).status()).toBe(401);
+  expect((await request.get('/manifest.webmanifest')).status()).toBe(200);
+  expect((await request.get('/sw.js')).status()).toBe(200);
 });

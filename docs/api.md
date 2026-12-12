@@ -1,6 +1,6 @@
 # API de SIGES
 
-La API compilada está en `http://127.0.0.1:1337/api`. El cliente de Vite usa los mismos endpoints mediante su proxy. Para peticiones JSON, usar `Content-Type: application/json`. El login y las demás escrituras necesitan un encabezado `Origin` configurado en `APP_ORIGIN`. Tras el login, conservar la cookie `siges_session` y en escrituras autenticadas enviar el valor `csrfToken` en `X-CSRF-Token`.
+La API local está en `http://127.0.0.1:1337/api`. El cliente de Vite usa los mismos endpoints mediante su proxy. Para peticiones JSON, usar `Content-Type: application/json`. El login y las demás escrituras necesitan un encabezado `Origin` configurado en `APP_ORIGIN`. Tras el login, conservar la cookie `siges_session` y en escrituras autenticadas enviar el valor `csrfToken` en `X-CSRF-Token`.
 
 | Método y ruta | Entrada | Éxito |
 |---|---|---|
