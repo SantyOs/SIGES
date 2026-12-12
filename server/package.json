@@ -4,7 +4,6 @@
   "version": "1.0.0",
   "scripts": {
     "start": "node app.js",
-    "notifications": "node notifications/index.js",
     "db:migrate": "node scripts/db.js migrate",
     "db:seed": "node scripts/db.js seed",
     "test": "node --test"

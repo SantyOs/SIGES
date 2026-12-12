@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "siges": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/mcp/index.mjs"]
+    }
+  }
+}

@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 
 export async function startNotifications(port) {
-  const child = spawn(process.execPath, ['server/notifications/index.js'], {
+  const child = spawn(process.execPath, ['notifications-service/index.mjs'], {
     env: { ...process.env, NOTIFICATIONS_PORT: String(port) },
     stdio: ['ignore', 'pipe', 'pipe'],
   });

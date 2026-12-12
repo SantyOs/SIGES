@@ -12,7 +12,6 @@ const { openDb, migrate, requests } = require('../lib/db');
 const { seed } = require('../lib/seed');
 const { notify } = require('../lib/notification');
 const { start } = require('../app');
-const { simulator } = require('../notifications');
 
 const sample = { titulo: 'Revisar portal', descripcion: 'Solicitud ficticia', area: 'Tecnología', prioridad: 'Alta', estado: 'Pendiente' };
 const demo = { demoEmail: 'demo-test@siges.test', demoPassword: randomBytes(24).toString('base64url') };
@@ -39,10 +38,10 @@ test('seed repetible, bcrypt, persistencia y reversión si falla el análisis', 
     assert.match(user.password_hash, /^\$2[ab]\$12\$/);
     assert.ok(await bcrypt.compare(demo.demoPassword, user.password_hash));
     const broken = requests(db, () => ({ area: 'inválida' }));
-    assert.throws(() => broken.create(sample, user.id, 'SOL-ROLLBACK'));
+    assert.throws(() => broken.create(sample, user.id, { id: 'SOL-ROLLBACK' }));
     assert.equal(broken.get('SOL-ROLLBACK'), null);
     assert.equal(broken.list({}).solicitudes.length, 5);
-    requests(db).create(sample, user.id, 'SOL-PERSIST');
+    requests(db).create(sample, user.id, { id: 'SOL-PERSIST' });
   } finally { db.close(); }
 
   const reopened = openDb(filename);
@@ -56,20 +55,22 @@ test('seed repetible, bcrypt, persistencia y reversión si falla el análisis', 
   } finally { reopened.close(); }
 });
 
-test('contrato del simulador, fallo, reintento y respuesta inválida', async () => {
-  const service = simulator().listen(0, '127.0.0.1');
-  await once(service, 'listening');
-  const address = 'http://127.0.0.1:' + service.address().port;
+test('el cliente de notificaciones cumple el contrato y maneja fallos', async () => {
+  const address = 'http://127.0.0.1:4100';
   const request = { id: 'SOL-TEST', ...sample };
-  try {
-    const invalid = await fetch(address + '/notificaciones', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prioridad: 'Urgente' }),
+  const received = { id: 'NOT-TEST', estado: 'recibida' };
+  assert.deepEqual(await notify(request, address, { fetchImpl: async (url, options) => {
+    assert.equal(url.href, address + '/notificaciones');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.headers['Content-Type'], 'application/json');
+    assert.deepEqual(JSON.parse(options.body), {
+      solicitud_id: request.id, titulo: request.titulo, prioridad: request.prioridad,
     });
-    assert.equal(invalid.status, 400);
-    assert.deepEqual(await invalid.json(), { error: 'datos_invalidos' });
-    assert.equal((await notify(request, address)).estado, 'recibida');
-  } finally { await new Promise((resolve) => service.close(resolve)); }
-  await assert.rejects(notify(request, address), { status: 502 });
+    return Response.json(received, { status: 201 });
+  } }), received);
+  await assert.rejects(notify(request, address, {
+    fetchImpl: async () => { throw new Error('Conexión rechazada'); },
+  }), { status: 502 });
 
   const slow = (_url, { signal }) => new Promise((_resolve, reject) => {
     signal.addEventListener('abort', () => reject(signal.reason), { once: true });
@@ -119,6 +120,7 @@ test('Sails protege escrituras, conserva sesión y revoca al cerrar', async (t) 
   assert.equal(created.status, 201);
   const record = await created.json();
   assert.equal(record.creador, demo.demoEmail);
+  assert.equal(record.analisis.origen, 'simulado');
   const started = performance.now();
   const timedOut = await post('/solicitudes/' + record.id + '/notificaciones', {}, headers);
   const elapsed = performance.now() - started;

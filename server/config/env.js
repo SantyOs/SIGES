@@ -20,8 +20,12 @@ module.exports = {
     .split(',').map((origin) => origin.trim()),
   secureCookie: process.env.COOKIE_SECURE === 'true',
   notificationUrl: process.env.NOTIFICATIONS_URL || 'http://127.0.0.1:4100',
-  notificationPort: Number(process.env.NOTIFICATIONS_PORT || 4100),
   demoEmail: process.env.DEMO_EMAIL,
   demoPassword: process.env.DEMO_PASSWORD,
+  gemini: {
+    apiKey: process.env.GEMINI_API_KEY,
+    model: process.env.GEMINI_MODEL,
+    timeoutMs: process.env.GEMINI_TIMEOUT_MS,
+  },
 };
 

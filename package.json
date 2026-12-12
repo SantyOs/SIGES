@@ -7,20 +7,23 @@
   },
   "workspaces": [
     "client",
-    "server"
+    "server",
+    "mcp"
   ],
   "scripts": {
-    "dev": "concurrently --kill-others-on-fail \"npm:dev:server\" \"npm:dev:client\" \"npm:notifications\"",
+    "dev": "concurrently --kill-others-on-fail \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "npm run start -w server",
     "dev:client": "npm run dev -w client",
-    "notifications": "npm run notifications -w server",
+    "notifications": "npm --prefix notifications-service start",
     "build": "npm run build -w client",
     "start": "npm run start -w server",
     "db:migrate": "npm run db:migrate -w server",
     "db:seed": "npm run db:seed -w server",
     "test": "npm test -w server",
     "test:e2e": "playwright test",
-    "demo:video": "node tests/demo/record.mjs"
+    "demo:video": "node tests/demo/record.mjs",
+    "test:notifications": "npm --prefix notifications-service test",
+    "test:mcp": "npm test -w @siges/mcp"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",
