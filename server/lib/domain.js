@@ -49,18 +49,25 @@ function validateFilters(query) {
 }
 
 const guidance = {
-  Tecnología: ['Incidente tecnológico', 'Revisa el servicio afectado y registra la causa.'],
-  Operaciones: ['Solicitud operativa', 'Confirma el alcance y coordina con el equipo responsable.'],
-  Administración: ['Gestión administrativa', 'Verifica la documentación y confirma el siguiente paso.'],
+  Tecnología: {
+    categoria: 'Incidente tecnológico',
+    impacto: 'Disponibilidad de sistemas internos',
+    accion_recomendada: 'Revisa el servicio afectado y registra la causa.',
+  },
+  Operaciones: {
+    categoria: 'Solicitud operativa',
+    impacto: 'Continuidad del proceso operativo',
+    accion_recomendada: 'Confirma el alcance y coordina con el equipo responsable.',
+  },
+  Administración: {
+    categoria: 'Gestión administrativa',
+    impacto: 'Tramitación de documentación interna',
+    accion_recomendada: 'Verifica la documentación y confirma el siguiente paso.',
+  },
 };
 
 function simulateAnalysis(request) {
-  const [categoria, accion_recomendada] = guidance[request.area];
-  const impact = { Alta: 'Atención prioritaria', Media: 'Afectación parcial', Baja: 'Afectación limitada' };
-  return {
-    categoria, accion_recomendada, area: request.area,
-    prioridad: request.prioridad, impacto: impact[request.prioridad],
-  };
+  return { ...guidance[request.area], area: request.area, prioridad: request.prioridad };
 }
 
 function validateAnalysis(value) {

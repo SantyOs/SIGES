@@ -32,14 +32,14 @@ const projection = `SELECT s.id, s.titulo, s.descripcion, s.area, s.estado, s.pr
 
 function requests(db, analyze = simulateAnalysis) {
   const detail = db.prepare(projection + ' WHERE s.id = ?');
-  const readAnalysis = db.prepare(`SELECT categoria, area, prioridad, impacto, accion_recomendada
+  const readAnalysis = db.prepare(`SELECT categoria, area, prioridad, impacto, accion_recomendada, origen, modelo
     FROM analisis WHERE solicitud_id = ?`);
   const insert = db.prepare(`INSERT INTO solicitudes
     (id, titulo, descripcion, area, estado, prioridad, creador_id, creado_en, actualizado_en)
     VALUES (@id, @titulo, @descripcion, @area, @estado, @prioridad, @creador_id, @now, @now)`);
   const insertAnalysis = db.prepare(`INSERT INTO analisis
-    (solicitud_id, categoria, area, prioridad, impacto, accion_recomendada)
-    VALUES (@id, @categoria, @area, @prioridad, @impacto, @accion_recomendada)`);
+    (solicitud_id, categoria, area, prioridad, impacto, accion_recomendada, origen, modelo)
+    VALUES (@id, @categoria, @area, @prioridad, @impacto, @accion_recomendada, @origen, @modelo)`);
   const update = db.prepare(`UPDATE solicitudes SET titulo = @titulo, descripcion = @descripcion,
     area = @area, estado = @estado, prioridad = @prioridad, actualizado_en = @now WHERE id = @id`);
   const remove = db.prepare('DELETE FROM solicitudes WHERE id = ?');
@@ -60,11 +60,11 @@ function requests(db, analyze = simulateAnalysis) {
         .all(...keys.map((key) => filters[key]));
       return { solicitudes, indicadores: counts.get() };
     },
-    create: db.transaction((value, userId, id = 'SOL-' + randomUUID()) => {
+    create: db.transaction((value, userId, { id = 'SOL-' + randomUUID(), analysis } = {}) => {
       const now = new Date().toISOString();
       insert.run({ ...value, id, creador_id: userId, now });
-      const analysis = validateAnalysis(analyze(value));
-      insertAnalysis.run({ ...analysis, id });
+      const result = validateAnalysis(analysis ?? analyze(value));
+      insertAnalysis.run({ ...result, id, origen: result.origen ?? 'simulado', modelo: result.modelo ?? null });
       return get(id);
     }),
     update: db.transaction((id, changes) => {

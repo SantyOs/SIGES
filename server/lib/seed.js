@@ -21,7 +21,7 @@ async function seed(db, config) {
     const user = upsert.get(email, passwordHash);
     db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
     for (const [id, titulo, descripcion, area, estado, prioridad] of samples) {
-      if (!data.get(id)) data.create({ titulo, descripcion, area, estado, prioridad }, user.id, id);
+      if (!data.get(id)) data.create({ titulo, descripcion, area, estado, prioridad }, user.id, { id });
     }
   })();
 }

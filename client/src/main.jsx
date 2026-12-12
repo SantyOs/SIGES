@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, LayoutList, LogOut, ShieldCheck, WifiOff } from 'lucide-react';
+import { ArrowRight, LayoutList, LogOut, Menu, ShieldCheck, WifiOff, X } from 'lucide-react';
 import { api, message, updateToken } from './api';
 import { Detail, Editor, List } from './requests';
 import { Loading, Notice } from './ui';
@@ -84,9 +84,17 @@ function Workspace({ session, onLogout }) {
   const navigate = useNavigate();
   const [logoutError, setLogoutError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggle = useRef(null);
   useEffect(() => {
     document.getElementById('contenido')?.focus();
   }, [location.pathname]);
+
+  function closeMobileMenu() {
+    if (!menuOpen) return;
+    setMenuOpen(false);
+    menuToggle.current?.focus();
+  }
 
   async function logout() {
     setLoggingOut(true); setLogoutError('');
@@ -100,19 +108,30 @@ function Workspace({ session, onLogout }) {
 
   return <div className="shell">
     <a className="skip-link" href="#contenido">Saltar al contenido</a>
-    <aside className="sidebar">
-      <Link to="/solicitudes" className="home-link" aria-label="SIGES, inicio"><Brand onNavy /></Link>
-      <nav aria-label="Menú principal">
-        <NavLink to="/solicitudes" className="nav-item"><LayoutList size={20} aria-hidden="true" /> Solicitudes</NavLink>
-      </nav>
-      <div className="sidebar-account">
-        <div className="account">
-          <span className="avatar" aria-hidden="true">{session.user.email[0].toUpperCase()}</span>
-          <span className="account-email" title={session.user.email}>{session.user.email}</span>
+    <aside className="sidebar" onKeyDown={(event) => {
+      if (event.key === 'Escape' && menuOpen && menuToggle.current?.offsetWidth) {
+        event.preventDefault();
+        closeMobileMenu();
+      }
+    }}>
+      <Link to="/solicitudes" className="home-link" aria-label="SIGES, inicio" onClick={closeMobileMenu}><Brand onNavy /></Link>
+      <button ref={menuToggle} className="button sidebar-toggle" type="button" aria-label="Menú principal"
+        aria-controls="sidebar-menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
+        {menuOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
+      </button>
+      <div id="sidebar-menu" className="sidebar-menu" data-open={menuOpen}>
+        <nav aria-label="Menú principal">
+          <NavLink to="/solicitudes" className="nav-item" onClick={closeMobileMenu}><LayoutList size={20} aria-hidden="true" /> Solicitudes</NavLink>
+        </nav>
+        <div className="sidebar-account">
+          <div className="account">
+            <span className="avatar" aria-hidden="true">{session.user.email[0].toUpperCase()}</span>
+            <span className="account-email" title={session.user.email}>{session.user.email}</span>
+          </div>
+          <button type="button" className="button sidebar-logout" onClick={logout} disabled={loggingOut}>
+            <LogOut size={17} aria-hidden="true" /><span>Cerrar sesión</span>
+          </button>
         </div>
-        <button type="button" className="button sidebar-logout" onClick={logout} disabled={loggingOut}>
-          <LogOut size={17} aria-hidden="true" /><span>Cerrar sesión</span>
-        </button>
       </div>
     </aside>
     <div className="workspace">

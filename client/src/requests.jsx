@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, ClipboardList, Clock3, FileText,
-  Inbox, Pencil, Plus, Send, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ClipboardList, Clock3, FileText,
+  Inbox, Pencil, Plus, Send, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { api, message } from './api';
 import { Loading, Notice, ResourceError, useResource } from './ui';
 
@@ -98,6 +98,37 @@ export function Detail() {
   return <DetailView key={id} id={id} />;
 }
 
+const legacySeverityOnlyImpacts = new Set(['Atención prioritaria', 'Afectación parcial', 'Afectación limitada']);
+const analysisSources = { gemini: 'Gemini', respaldo: 'Respaldo local', simulado: 'Simulado' };
+
+function AnalysisPanel({ data }) {
+  const analysis = data.analisis;
+  const showImpact = analysis && !legacySeverityOnlyImpacts.has(analysis.impacto);
+
+  return <section className="panel section-card analysis" aria-labelledby="analysis-title">
+    <div className="analysis-title">
+      <h2 id="analysis-title">Análisis de IA</h2>
+      {analysis && <span className="simulation">{analysisSources[analysis.origen] ?? 'Simulado'}</span>}
+    </div>
+    {analysis ? <>
+      <dl className="data-pairs">
+        <div><dt>Categoría</dt><dd>{analysis.categoria}</dd></div>
+        {showImpact && <div><dt>Impacto posible</dt><dd>{analysis.impacto}</dd></div>}
+        {analysis.area !== data.area && <div>
+          <dt>Área sugerida al crear</dt><dd>{analysis.area}</dd>
+        </div>}
+        {analysis.prioridad !== data.prioridad && <div>
+          <dt>Prioridad sugerida al crear</dt><dd><Badge value={analysis.prioridad} /></dd>
+        </div>}
+      </dl>
+      <div className="recommendation">
+        <h3>Acción recomendada</h3>
+        <p>{analysis.accion_recomendada}</p>
+      </div>
+    </> : <p className="muted">Este registro no tiene análisis.</p>}
+  </section>;
+}
+
 function DetailView({ id }) {
   const { data, error, retry } = useResource('/solicitudes/' + id);
   const navigate = useNavigate();
@@ -107,6 +138,8 @@ function DetailView({ id }) {
   const [sendResult, setSendResult] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const createdDate = data && formatDate.format(new Date(data.creado_en));
+  const updatedDate = data && formatDate.format(new Date(data.actualizado_en));
 
   async function send() {
     setSending(true); setSendResult(null);
@@ -143,7 +176,7 @@ function DetailView({ id }) {
       {location.state?.status && <Notice tone="success">{location.state.status}</Notice>}
       <div className="detail-grid">
         <section className="panel section-card" aria-labelledby="detail-title">
-          <h2 id="detail-title"><FileText size={21} aria-hidden="true" />Datos de la solicitud</h2>
+          <h2 id="detail-title">Datos de la solicitud</h2>
           <dl className="data-pairs">
             <div><dt>Área</dt><dd>{data.area}</dd></div>
             <div><dt>Estado</dt><dd><Badge value={data.estado} /></dd></div>
@@ -151,25 +184,15 @@ function DetailView({ id }) {
             <div><dt>Creada por</dt><dd>{data.creador}</dd></div>
           </dl>
           <h3>Descripción</h3><p className="description">{data.descripcion}</p>
-          <div className="date-info"><CalendarDays size={17} aria-hidden="true" /><span>Creada el {formatDate.format(new Date(data.creado_en))} · Actualizada el {formatDate.format(new Date(data.actualizado_en))}</span></div>
+          <div className="date-info">
+            <time dateTime={data.creado_en}>Creada el {createdDate}</time>
+            {updatedDate !== createdDate && <time dateTime={data.actualizado_en}>Actualizada el {updatedDate}</time>}
+          </div>
         </section>
-        <section className="panel section-card analysis" aria-labelledby="analysis-title">
-          <div className="analysis-title"><h2 id="analysis-title"><Sparkles size={21} aria-hidden="true" />Análisis de IA</h2>
-            <span className="simulation">Simulado</span></div>
-          {data.analisis ? <>
-            <dl className="data-pairs">
-              <div><dt>Categoría</dt><dd>{data.analisis.categoria}</dd></div>
-              <div><dt>Área sugerida</dt><dd>{data.analisis.area}</dd></div>
-              <div><dt>Prioridad sugerida</dt><dd><Badge value={data.analisis.prioridad} /></dd></div>
-              <div><dt>Impacto</dt><dd>{data.analisis.impacto}</dd></div>
-            </dl>
-            <div className="recommendation"><h3>Acción recomendada</h3><p>{data.analisis.accion_recomendada}</p></div>
-          </> : <p>Este registro no tiene análisis.</p>}
-        </section>
+        <AnalysisPanel data={data} />
       </div>
-      <section className="panel section-card notification" aria-labelledby="notify-title">
-        <div><h2 id="notify-title"><Send size={20} aria-hidden="true" />Notificación</h2>
-          <p className="muted">Envía esta solicitud al simulador local.</p></div>
+      <section className="panel notification" aria-label="Notificación">
+        <p className="muted">El envío es simulado</p>
         <button className="button primary" type="button" onClick={send} disabled={sending}>
           <Send size={18} aria-hidden="true" />{sending ? 'Enviando…' : 'Enviar notificación'}
         </button>

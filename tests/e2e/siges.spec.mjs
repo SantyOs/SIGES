@@ -34,22 +34,33 @@ test('login, acceso protegido, CRUD, filtros y accesibilidad', async ({ page, re
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole('button', { name: 'Crear solicitud' }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
-  await expect(page.getByText('Simulado', { exact: true })).toBeVisible();
+  const analysis = page.getByRole('region', { name: 'Análisis de IA' });
+  await expect(analysis.getByText('Simulado', { exact: true })).toBeVisible();
+  await expect(analysis.getByText('Disponibilidad de sistemas internos')).toBeVisible();
+  await expect(analysis.getByText('Área sugerida al crear')).toHaveCount(0);
+  await expect(analysis.getByText('Prioridad sugerida al crear')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Datos de la solicitud' }).locator('time')).toHaveCount(1);
   await expect(page.getByText('<strong>Texto ficticio</strong>', { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
   await page.getByRole('link', { name: 'Editar' }).click();
   await page.getByLabel('Estado').selectOption('Resuelta');
+  await page.getByLabel('Área').selectOption('Operaciones');
+  await page.getByLabel('Prioridad').selectOption('Media');
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(page.getByText('Cambios guardados.')).toBeVisible();
+  await expect(analysis.getByText('Área sugerida al crear')).toBeVisible();
+  await expect(analysis.getByText('Tecnología', { exact: true })).toBeVisible();
+  await expect(analysis.getByText('Prioridad sugerida al crear')).toBeVisible();
+  await expect(analysis.getByText('Alta', { exact: true })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole('link', { name: 'Volver a solicitudes' }).click();
   await page.getByLabel('Estado', { exact: false }).selectOption('Resuelta');
-  await page.getByLabel('Prioridad', { exact: false }).selectOption('Alta');
-  await page.getByLabel('Área', { exact: false }).selectOption('Tecnología');
+  await page.getByLabel('Prioridad', { exact: false }).selectOption('Media');
+  await page.getByLabel('Área', { exact: false }).selectOption('Operaciones');
   await expect(page.getByRole('link', { name: title, exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Total de solicitudes' })).toContainText('6');
-  await page.getByLabel('Área', { exact: false }).selectOption('Operaciones');
+  await page.getByLabel('Área', { exact: false }).selectOption('Tecnología');
   await expect(page.getByRole('heading', { name: 'No hay solicitudes' })).toBeVisible();
   await page.getByRole('button', { name: 'Limpiar filtros' }).click();
   await page.getByRole('link', { name: title, exact: true }).click();
@@ -61,7 +72,27 @@ test('login, acceso protegido, CRUD, filtros y accesibilidad', async ({ page, re
   await page.getByRole('button', { name: 'Sí, eliminar' }).click();
   await expect(page.getByText('Solicitud eliminada.')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Total de solicitudes' })).toContainText('5');
-  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  const logout = page.getByRole('button', { name: 'Cerrar sesión' });
+  const menu = page.getByRole('button', { name: 'Menú principal' });
+  if (info.project.use.isMobile) {
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(logout).not.toBeVisible();
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    const navigation = page.getByRole('navigation', { name: 'Menú principal' });
+    await expect(navigation.getByRole('link', { name: 'Solicitudes' })).toBeVisible();
+    await logout.focus();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeFocused();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await menu.click();
+    await navigation.getByRole('link', { name: 'Solicitudes' }).click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await menu.click();
+  } else {
+    await expect(menu).not.toBeVisible();
+  }
+  await logout.click();
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
 });
 

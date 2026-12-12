@@ -5,6 +5,7 @@ const {
 } = require('./domain');
 const { requests } = require('./db');
 const { notify } = require('./notification');
+const { createRequestAnalyzer } = require('./gemini');
 
 const COOKIE = 'siges_session';
 const SESSION_MS = 8 * 60 * 60 * 1000;
@@ -25,6 +26,7 @@ function sameToken(a, b) {
 
 function makeRoutes(db, config) {
   const data = requests(db);
+  const analyzeRequest = createRequestAnalyzer(config.gemini);
   const accounts = db.prepare('SELECT id, email, password_hash FROM users WHERE email = ?');
   const getSession = db.prepare(`SELECT s.user_id, s.csrf_token, u.email FROM sessions s
     JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`);
@@ -108,8 +110,10 @@ function makeRoutes(db, config) {
       res.status(204).end();
     }, { write: true }),
     'GET /api/solicitudes': route((req, res) => res.json(data.list(validateFilters(req.query)))),
-    'POST /api/solicitudes': route((req, res, session) => {
-      const record = data.create(validateRequest(req.body), session.user_id);
+    'POST /api/solicitudes': route(async (req, res, session) => {
+      const value = validateRequest(req.body);
+      const analysis = await analyzeRequest(value);
+      const record = data.create(value, session.user_id, { analysis });
       res.location('/api/solicitudes/' + encodeURIComponent(record.id)).status(201).json(record);
     }, { write: true }),
     'GET /api/solicitudes/:id': route((req, res) => res.json(requireRequest(req.params.id))),
