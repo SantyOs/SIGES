@@ -134,10 +134,17 @@ npm run test:e2e
 npm run demo:video -- ./test-results/demo
 ```
 
-Playwright arranca Sails y una vista previa del frontend compilado en puertos separados, con una base independiente y temporal. El comando de video graba el recorrido real en Chromium con subtítulos y deja un WebM en el directorio seleccionado. [Consultar pruebas, evidencias de IA y nota de cierre](docs/verificacion.md).
+Playwright arranca Sails y una vista previa del frontend compilado en puertos separados, con una base independiente y temporal. El comando de video graba el recorrido real en Chromium con subtítulos y deja un WebM en el directorio seleccionado. Las pruebas cubren acceso, CRUD, filtros, paginación, análisis local, notificaciones, caída y recuperación del servicio, accesibilidad y PWA.
 
 ## Plan de despliegue en AWS
 
 Servir la PWA y la API bajo un mismo dominio HTTPS con CloudFront, un certificado de ACM y un balanceador que enrute la API a Sails en ECS Fargate. Publicar el frontend estático en S3 y mantener el servicio de notificaciones en una subred privada. El código de demo escucha en loopback. Para producción se configurarán los hosts, los orígenes autorizados y las cookies seguras, además de autenticar la comunicación con el servicio privado.
 
 Migrar los repositorios y las sesiones de SQLite a RDS PostgreSQL antes de ejecutar varias réplicas. Guardar secretos en AWS Secrets Manager, activar copias y recuperación a un punto en el tiempo, y probar restauración. En CloudWatch, recoger registros sin datos sensibles y alertar por errores, latencia de API y fallos de notificación. El procedimiento de soporte comenzará con el diagnóstico en registros y métricas, permitirá volver a la imagen anterior desde ECS y verificará el reintento de notificaciones después de la recuperación.
+
+## Criterios de desarrollo
+
+- **Estructura:** monorepo con React, Vite, Tailwind CSS, Lucide React y Axios en client/; Sails.js y SQLite en server/.
+- **Interfaz:** diseño empresarial azul oscuro y blanco, responsive y PWA. Navegación por teclado, contraste, estados de carga y error, y pruebas Playwright desde el login hasta las solicitudes y el cierre de sesión.
+- **Servidor:** consultas preparadas e indexadas, validación de entradas y persistencia en el backend, sesiones revocables, protección CSRF, errores legibles, seed con credenciales configuradas en .env y pruebas unitarias y E2E. Las contraseñas usan bcrypt con sal y costo, conforme a la decisión posterior del proyecto; SHA-256 directo no es adecuado para almacenarlas.
+
