@@ -136,6 +136,18 @@ npm run demo:video -- ./test-results/demo
 
 Playwright arranca Sails y una vista previa del frontend compilado en puertos separados, con una base independiente y temporal. El comando de video graba el recorrido real en Chromium con subtítulos y deja un WebM en el directorio seleccionado. Las pruebas cubren acceso, CRUD, filtros, paginación, análisis local, notificaciones, caída y recuperación del servicio, accesibilidad y PWA.
 
+## Evidencias de uso de IA
+
+Se utilizó Codex para apoyar el análisis y la implementación. Estos son extractos de solicitudes reales; no incluyen datos privados.
+
+| Interacción | Resultado aprovechado y corrección | Comprobación |
+|---|---|---|
+| «Analiza este PDF y dime los requisitos principales» | Se organizó el alcance inicial. Después se ajustó el stack a SQLite y bcrypt según las decisiones del proyecto. | Migraciones, seed y pruebas de bcrypt y persistencia con `npm test`. |
+| «Al server estar detenido debe poder redirigirme al home o login» | Se corrigió el manejo de la API no disponible para mostrar el acceso y permitir la recuperación. | Caso Playwright «API no disponible lleva al login y permite recuperar el acceso». |
+| «Añade paginación al haber más de 5 solicitudes en pantalla» | Se añadió navegación de cinco registros. La primera prueba dejó datos compartidos entre escritorio y móvil; se corrigió la limpieza del caso. | Caso Playwright de paginación en ambos tamaños de pantalla; `npm run test:e2e`. |
+
+La integración opcional con Gemini analiza solicitudes durante el uso de la aplicación. Sin clave, se usa análisis local; con fallo o timeout, se guarda una respuesta de respaldo identificada como tal. Las pruebas automatizadas cubren estas rutas con respuestas controladas; una consulta con una clave real queda pendiente de comprobación.
+
 ## Plan de despliegue en AWS
 
 Servir la PWA y la API bajo un mismo dominio HTTPS con CloudFront, un certificado de ACM y un balanceador que enrute la API a Sails en ECS Fargate. Publicar el frontend estático en S3 y mantener el servicio de notificaciones en una subred privada. El código de demo escucha en loopback. Para producción se configurarán los hosts, los orígenes autorizados y las cookies seguras, además de autenticar la comunicación con el servicio privado.
