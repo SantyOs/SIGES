@@ -1,4 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
+import { createTestAccount } from './tests/support/demo-account.mjs';
+
+if (!process.env.SIGES_TEST_EMAIL || !process.env.SIGES_TEST_PASSWORD) {
+  Object.assign(process.env, createTestAccount());
+}
 
 export default defineConfig({
   testDir: './tests/e2e',

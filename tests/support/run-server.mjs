@@ -2,7 +2,9 @@ import { createRequire } from 'node:module';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { demo } from './demo-account.mjs';
+import { readTestAccount } from './demo-account.mjs';
+
+const demo = readTestAccount();
 
 const require = createRequire(import.meta.url);
 const { start } = require('../../server/app');

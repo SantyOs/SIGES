@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { demo } from '../support/demo-account.mjs';
+import { readTestAccount } from '../support/demo-account.mjs';
 import { startNotifications } from '../support/start-notifications.mjs';
+
+const demo = readTestAccount();
 
 async function login(page, password = demo.password) {
   await page.getByLabel('Correo electrónico').fill(demo.email);

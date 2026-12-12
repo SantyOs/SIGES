@@ -3,13 +3,15 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { demo } from '../support/demo-account.mjs';
+import { createTestAccount } from '../support/demo-account.mjs';
 import { startNotifications } from '../support/start-notifications.mjs';
 
+const account = createTestAccount();
+const demo = { email: account.SIGES_TEST_EMAIL, password: account.SIGES_TEST_PASSWORD };
 const output = path.resolve(process.argv[2] || 'test-results/demo');
 mkdirSync(output, { recursive: true });
 const app = spawn(process.execPath, ['tests/support/run-server.mjs'], {
-  env: { ...process.env, SIGES_TEST_PORT: '17339', SIGES_TEST_NOTIFICATION_PORT: '17411' },
+  env: { ...process.env, ...account, SIGES_TEST_PORT: '17339', SIGES_TEST_NOTIFICATION_PORT: '17411' },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 const exited = once(app, 'exit');

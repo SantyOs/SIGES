@@ -4,7 +4,7 @@ La API compilada está en `http://127.0.0.1:1337/api`. El cliente de Vite usa lo
 
 | Método y ruta | Entrada | Éxito |
 |---|---|---|
-| `POST /api/auth/login` | `{ "email": "demo@siges.test", "password": "<contraseña de .env>" }` | `200` con `user.email`, `csrfToken` y cookie de sesión. |
+| `POST /api/auth/login` | `{ "email": "<correo configurado en DEMO_EMAIL>", "password": "<contraseña de .env>" }` | `200` con `user.email`, `csrfToken` y cookie de sesión. |
 | `GET /api/auth/session` | Cookie | `200` con `user.email`, `csrfToken` y `catalogos`. |
 | `POST /api/auth/logout` | Cookie y CSRF | `204`. Revoca la sesión y borra la cookie. |
 | `GET /api/solicitudes` | Cookie. Query opcional `area`, `estado`, `prioridad`. | `200` con `solicitudes` e `indicadores: { total, pendientes }`. Los indicadores abarcan el conjunto completo. |
@@ -36,7 +36,7 @@ Cuerpo de creación y ejemplo de registro devuelto:
   "prioridad": "Alta",
   "creado_en": "2026-12-11T22:30:00.000Z",
   "actualizado_en": "2026-12-11T22:30:00.000Z",
-  "creador": "demo@siges.test",
+  "creador": "<correo configurado en DEMO_EMAIL>",
   "analisis": {
     "categoria": "Incidente tecnológico",
     "area": "Tecnología",

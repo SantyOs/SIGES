@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
+const { randomBytes } = require('node:crypto');
 const { createServer } = require('node:http');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -14,7 +15,7 @@ const { start } = require('../app');
 const { simulator } = require('../notifications');
 
 const sample = { titulo: 'Revisar portal', descripcion: 'Solicitud ficticia', area: 'Tecnología', prioridad: 'Alta', estado: 'Pendiente' };
-const demo = { demoEmail: 'demo-test@siges.test', demoPassword: 'Only-for-tests-2026' };
+const demo = { demoEmail: 'demo-test@siges.test', demoPassword: randomBytes(24).toString('base64url') };
 
 test('valida campos obligatorios, tamaño, catálogo y filtros', () => {
   assert.deepEqual(validateRequest({ ...sample, titulo: '  Revisar portal   ' }), sample);

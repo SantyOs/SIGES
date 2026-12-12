@@ -15,12 +15,18 @@ Se verificó con Node **22.19.0** y npm **11.10.1** en Windows. Se usa un solo `
 ```powershell
 npm ci
 Copy-Item .env.example .env
+notepad .env
+```
+
+En el `.env` de la raíz, escribe un correo ficticio de tu elección en `DEMO_EMAIL` y una contraseña que elijas en `DEMO_PASSWORD`. Ambas variables vienen vacías en la plantilla. Si tu contraseña contiene espacios o `#`, escríbela entre comillas en el archivo. Guarda los cambios y ejecuta:
+
+```powershell
 npm run db:migrate
 npm run db:seed
 npm run dev
 ```
 
-Abre [http://127.0.0.1:5173](http://127.0.0.1:5173). Con el archivo de ejemplo, ingresa con `demo@siges.test` y `SIGES-demo-local-2026`. Son datos ficticios. Edita `DEMO_EMAIL` y `DEMO_PASSWORD` antes de volver a ejecutar el seed si quieres otros valores. El seed conserva las solicitudes existentes, repone los ejemplos si faltan e invalida las sesiones del usuario de demostración.
+Abre [http://127.0.0.1:5173](http://127.0.0.1:5173) e ingresa con el correo y la contraseña de tu `.env`. Para cambiar cualquiera de los dos, edita el archivo y ejecuta otra vez `npm run db:seed`. El seed actualiza la cuenta de demostración, invalida sus sesiones anteriores y conserva las solicitudes existentes. Si falta alguna solicitud de ejemplo, la repone. El archivo `.env` se mantiene fuera de Git.
 
 Para la demo compilada, detén `npm run dev` y ejecuta:
 
@@ -38,7 +44,7 @@ La PWA se comprueba con la demo compilada. Usa la opción de instalación del na
 | Variable | Uso |
 |---|---|
 | `DATABASE_PATH` | Archivo SQLite, por defecto `./data/siges.sqlite`. |
-| `DEMO_EMAIL`, `DEMO_PASSWORD` | Usuario creado por el seed. |
+| `DEMO_EMAIL`, `DEMO_PASSWORD` | Correo y contraseña de prueba que defines en `.env`. El seed crea o actualiza la cuenta. |
 | `PORT`, `APP_ORIGIN` | Puerto de Sails y lista de orígenes permitidos para operaciones de escritura. |
 | `NOTIFICATIONS_PORT`, `NOTIFICATIONS_URL` | Puerto del simulador y URL utilizada por Sails. |
 | `COOKIE_SECURE` | `false` para loopback HTTP. Usar `true` al servir mediante HTTPS. |
